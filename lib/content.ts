@@ -45,7 +45,7 @@ export const contact = {
   eyebrow: "Contact",
   heading: "Let's build something worth shipping.",
   invite:
-    "I'm open to product-management and AI roles, internships, and collaborations. Email is the fastest way to reach me.",
+    "I'm open to junior project management roles and internships. Email is the fastest way to reach me.",
   email: "jordanaw0117@gmail.com",
   linkedin: {
     label: "linkedin.com/in/jordan-angkawijaya",
@@ -86,14 +86,14 @@ export const featuredAchievements: Achievement[] = [
   {
     title: "Registered IPR — UEMKASolve · LogiCheck",
     issuer: "Directorate General of Intellectual Property",
-    year: "2023",
+    year: "2026",
   },
 ];
 
 // Secondary tier — strong but less role-central (shown compact).
 export const moreAchievements: Achievement[] = [
   {
-    title: "Best Presentation, Global Project-Based Learning",
+    title: "1st place, Best Presentation (group), Global Project-Based Learning",
     issuer: "SUT · Thailand",
     year: "2025",
     href: "https://drive.google.com/file/d/1lIGrHVC7SOdCXzqtBI914nhCFnXYYnNf/view?usp=sharing",
@@ -135,7 +135,6 @@ export const certifications: Achievement[] = [
     title: "TOEIC 900",
     issuer: "International Test Center",
     year: "2022",
-    href: "https://drive.google.com/file/d/11m7qC5rwvdyJy9aumQXlksKnSzMrxMkB/view?usp=sharing",
   },
 ];
 
@@ -162,7 +161,7 @@ export const skillGroups: SkillGroup[] = [
   },
   {
     label: "Spoken",
-    items: ["English — TOEIC 900", "Indonesian — native"],
+    items: ["English — TOEIC 900 (2022)", "Indonesian — native"],
   },
 ];
 
@@ -180,7 +179,7 @@ export type Role = {
   role: string;
   org: string;
   period: string;
-  location: string;
+  location?: string;
   kind: string;
   summary: string;
 };
@@ -193,13 +192,13 @@ export const roles: Role[] = [
     location: "Purwokerto",
     kind: "Project Management",
     summary:
-      "Supported a Senior PM across two active client software projects, tracking 30+ milestones through Jira and Trello sprint workflows.",
+      "Shadowing a senior project manager on two client software projects, and observing how Jira and Trello turn 30+ milestones into sprint work.",
   },
   {
     role: "Hospitality Coordinator",
-    org: "The INDEX International Exchange",
+    org: "The INDEX (The Indonesian Experience)",
     period: "Jun 2024 — Present",
-    location: "Indonesia",
+    location: "Purwokerto",
     kind: "Leadership · Operations",
     summary:
       "Scaled the operations team from 3 to 8 by recruiting and onboarding volunteers, enabling VIP-delegation support across a 7-day international exchange.",
@@ -208,7 +207,6 @@ export const roles: Role[] = [
     role: "Vice President",
     org: "Satria Muda Community",
     period: "Dec 2023 — Oct 2025",
-    location: "Indonesia",
     kind: "Leadership",
     summary:
       "Advanced 47 grant proposals into a national selection pool by running a QA review pipeline across a 52-member academic incubator.",
@@ -227,23 +225,21 @@ export const roles: Role[] = [
 export const projects: Project[] = [
   {
     name: "UEMKASolve",
-    year: "2026",
+    year: "2025 to 2026",
     role: "PM & Ideator",
     team: "Team of 5 — FE, BE, UI/UX, QA",
     problem:
       "Micro and small businesses keep their books on paper and memory, so owners lose hours to manual entry and lose track of what is actually selling.",
     decisions: [
-      "Chose a vision-language model to read receipts and handwriting directly, instead of forcing owners to type every line item.",
-      "Scoped the MVP to one ledger workflow and validated it in the field with real MSME clients before adding features.",
+      "Advised setting the receipt scanner aside until the main features were done.",
+      "The team tested the app with 15 people in December 2025 and added the scanner in January 2026.",
     ],
     outcome:
-      "~13% operational-efficiency gain across 15 MSME clients and 89% task-success in field usability testing. Secured funding, a journal publication, and registered IPR.",
+      "In a usability test with 15 people, task times fell by 12.82% on average. Secured funding, a journal publication, and registered IPR.",
     stack: ["PHP", "Laravel", "Generative VLM API"],
     image: "/uemkasolve.png",
     imageAlt: "UEMKASolve cash-ledger dashboard screenshot.",
     liveUrl: "https://uemkasolve.my.id/",
-    iprUrl:
-      "https://drive.google.com/file/d/1Z3FPSuZJaifPEbRb-01tsxfrjQqVzXgB/view?usp=drive_link",
   },
   {
     name: "LogiCheck",
@@ -254,7 +250,7 @@ export const projects: Project[] = [
       "Students increasingly offload thinking to AI, weakening the reasoning skills the tools were meant to support.",
     decisions: [
       "Framed the product as cognitive training rather than a tutor, so it builds reasoning instead of replacing it.",
-      "Used an LLM (Gemini API) to score the quality of a student's own reasoning, keeping the human in the loop by design.",
+      "Its instructions say never to call a claim true or false. It shows the weak spots and asks a question about them.",
     ],
     outcome:
       "International Gold Medal at ISIF 2025, plus academic sponsorship and registered IPR.",
@@ -269,7 +265,5 @@ export const projects: Project[] = [
     image: "/logicheck.png",
     imageAlt: "LogiCheck landing page screenshot.",
     liveUrl: "https://logi-check.vercel.app/",
-    iprUrl:
-      "https://drive.google.com/file/d/1hAfVfxtGb9isA9OCAibGvJlUBjIB5nOZ/view?usp=drive_link",
   },
 ];

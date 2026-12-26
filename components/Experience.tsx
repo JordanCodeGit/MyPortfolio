@@ -27,9 +27,11 @@ export default function Experience() {
                   <p className="text-body-sm text-botanical-ink">
                     {entry.period}
                   </p>
-                  <p className="mt-1 font-mono text-micro uppercase text-bark-brown">
-                    {entry.location}
-                  </p>
+                  {entry.location && (
+                    <p className="mt-1 font-mono text-micro uppercase text-bark-brown">
+                      {entry.location}
+                    </p>
+                  )}
                   <span className="mt-3 inline-block rounded-full bg-moss-veil px-3 py-1 font-mono text-micro text-botanical-ink">
                     {entry.kind}
                   </span>

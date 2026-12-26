@@ -22,7 +22,6 @@ Junior Project Manager · AI / NLP / Computer Vision / Web — Computer Science 
 - **One signature moment.** A pinned Hero → Projects zoom-out driven by a single `useScroll` value, transform/opacity only — no full-page scroll-jacking, and everything else stays composed so the one bold gesture lands.
 - **Day / night park.** A full-bleed inline-SVG scene that re-skins entirely through CSS tokens: a sun ↔ moon cross-fade on theme toggle, a glowing lamp, drifting fireflies and falling leaves. Ambient motion idles once it scrolls off-screen.
 - **Accessible by default.** WCAG AA (AAA-level contrast in both themes), visible keyboard focus everywhere, semantic HTML with real `alt` text, and complete `prefers-reduced-motion` fallbacks (final state rendered instantly, no flash).
-- **Measured.** Lighthouse (mobile): **Performance 97 · Accessibility 100 · CLS 0**.
 
 ## Structure
 
