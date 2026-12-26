@@ -51,7 +51,7 @@ export const contact = {
     label: "linkedin.com/in/jordan-angkawijaya",
     href: "https://www.linkedin.com/in/jordan-angkawijaya",
   },
-  location: "Banyumas · Purwokerto, Central Java, Indonesia",
+  location: "Central Java, Indonesia",
 };
 
 export type Achievement = {
@@ -207,6 +207,7 @@ export const roles: Role[] = [
     role: "Vice President",
     org: "Satria Muda Community",
     period: "Dec 2023 — Oct 2025",
+    location: "Purwokerto",
     kind: "Leadership",
     summary:
       "Advanced 47 grant proposals into a national selection pool by running a QA review pipeline across a 52-member academic incubator.",
