@@ -4,17 +4,19 @@ import { Figures, type Homes } from "./figures.ts";
 import { Floats } from "./floats.ts";
 import { portraitFrame } from "./frame.ts";
 import { Lawn } from "./lawn.ts";
+import type { Jump } from "./jump.ts";
 import { css, EVENING, HOURS, split } from "./light.ts";
+import { goTo, linkedStop } from "./links.ts";
 import { clamp, mix } from "./math.ts";
 import { placeInText, rememberedPlace, rememberPlace, samePlace } from "./place.ts";
 import { Portrait } from "./portrait.ts";
-import { buildRoute, hourAt, spot, where, type Pace, type Route } from "./route.ts";
+import { buildRoute, hourAt, readable, spot, where, type Pace, type Route } from "./route.ts";
 import type { Scene } from "./scene.ts";
 import { applySizes, measure, readScreen, type Screen, type Sizes } from "./sizes.ts";
 import { Sky, skyColor, type Area } from "./sky.ts";
 import { Sprites } from "./sprites.ts";
 import { Town, type Sight } from "./town.ts";
-import { Walker } from "./walker.ts";
+import { CLOSE, Walker } from "./walker.ts";
 import { around, fitWords, spaceWords, type Words } from "./words.ts";
 import { world, type View } from "./world.ts";
 
@@ -77,6 +79,9 @@ class Walk {
   private pause = 0;
   private last = 0;
   private busy = false;
+  /** A link was pressed and the words are fading. Then the page goes there. */
+  private leaving = 0;
+  private jump?: Jump;
 
   async open() {
     await Promise.race([document.fonts.ready, wait(1500)]);
@@ -88,6 +93,9 @@ class Walk {
     addEventListener("resize", this.resized, { signal });
     this.calm.addEventListener("change", this.ask, { signal });
     document.addEventListener("visibilitychange", this.ask, { signal });
+    document.addEventListener("click", this.follow, { signal });
+    document.addEventListener("focusin", this.focused, { signal });
+    addEventListener("popstate", this.hurry, { signal });
     addEventListener("pagehide", () => this.on && rememberPlace(this.route, scrollY), { signal });
     // The words can change too: a browser translates them, or someone enlarges only the text.
     const watch = new ResizeObserver(() => {
@@ -107,6 +115,7 @@ class Walk {
     this.closed.abort();
     clearTimeout(this.waiting);
     clearTimeout(this.pause);
+    this.root.classList.remove("leap");
     for (const scene of [this.behind, this.front, this.near, this.above]) scene.remove();
     delete this.root.dataset.walk;
     this.root.classList.remove("night");
@@ -217,6 +226,48 @@ class Walk {
     this.portrait.arrange(frame, sizes, figure);
   }
 
+  /**
+   * A link to another place. The words fade, the browser goes there, and he jumps after it. If it's close by, the
+   * page just scrolls and he walks.
+   */
+  private follow = (event: MouseEvent) => {
+    const stop = this.on && !this.calm.matches ? linkedStop(event) : null;
+    if (!stop) return;
+    const { from, way } = this.route[this.words.findIndex(({ section }) => section === stop)];
+    const close = Math.abs(way - this.walker.way) <= CLOSE && Math.abs(from - scrollY) < innerHeight;
+    if (close && !this.walker.jump && !this.leaving) return;
+    event.preventDefault();
+    clearTimeout(this.leaving);
+    this.root.classList.add("leap");
+    this.leaving = window.setTimeout(() => {
+      this.leaving = 0;
+      goTo(stop);
+      if (this.on) this.hurry();
+    }, 120);
+  };
+
+  /** Someone uses the keyboard. The words around the link have to be in place, or a house stands in front of them. */
+  private focused = ({ target }: FocusEvent) => {
+    const link = target as HTMLElement;
+    const index = this.words.findIndex(({ section }) => section.contains(link));
+    if (!this.on || index < 0 || !link.matches(":focus-visible")) return;
+    // One moment later, because the browser scrolls to it too.
+    requestAnimationFrame(() => {
+      const { copy, height } = this.words[index];
+      const { top, bottom } = link.getBoundingClientRect();
+      const above = copy.getBoundingClientRect().top;
+      // The portrait and the animals at the start are only there at the very top.
+      const [least, most] = copy.contains(link) ? readable(this.route[index], height, top - above, bottom - above) : [0, 0];
+      const to = clamp(scrollY, least, most);
+      if (Math.abs(to - scrollY) > 1) scrollTo({ top: to });
+    });
+  };
+
+  private hurry = () => {
+    this.walker.hurry(performance.now());
+    this.ask();
+  };
+
   private ask = () => {
     if (!this.request && this.on) this.request = requestAnimationFrame(this.next);
   };
@@ -249,11 +300,23 @@ class Walk {
     } else {
       walker.step(scroll, dt, now);
     }
+    if (walker.jump !== this.jump) this.hasten(walker.jump);
+    const away = this.leaving > 0 || walker.leaping(scroll, now);
+    if (!away) this.root.classList.remove("leap");
     this.scene = this.look(now);
     this.figures.draw(this.scene, walker, dt, now, this.calm.matches);
     this.portrait.draw(walker.shrunk, walker.awake(scroll), dt, now, this.calm.matches);
     const walking = !this.calm.matches && (this.figures.busy || walker.quiet(now) < 200 || !walker.arrived(scroll));
     this.busy = walking || this.portrait.busy;
+  }
+
+  /** In the first seconds the place he jumps to may not be loaded yet. Then it's the next one. */
+  private hasten(jump?: Jump) {
+    this.jump = jump;
+    if (!jump) return;
+    const { route, sizes } = this;
+    const { town } = this.townOf(sizes.layout === "phone" ? "phone" : "wide");
+    town.load(this.walker.end.cam, sizes.cols, sightsAlong(route, sizes.tall)).catch(() => {});
   }
 
   /** For the tests: everybody has arrived. */
@@ -264,7 +327,7 @@ class Walk {
   private look(now: number): Scene {
     const hour = Math.round(hourAt(this.walker.at) * 48) / 48;
     this.changeLight(hour);
-    return { sizes: this.sizes, cam: this.walker.at.cam, hour, lift: 0, time: now / 1000 };
+    return { sizes: this.sizes, cam: this.walker.at.cam, hour, lift: this.walker.jump?.lift ?? 0, time: now / 1000 };
   }
 
   /** Softens the change from one place to the next when nobody walks there. */

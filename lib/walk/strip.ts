@@ -2,7 +2,7 @@ import { Layer, makeDiv, sizeInDots } from "./canvas.ts";
 import { Hours } from "./hours.ts";
 import type { Scene } from "./scene.ts";
 
-type Piece = { x: number; width: number; hours: Hours };
+type Piece = { x: number; y: number; width: number; hours: Hours };
 
 /** A row of pictures that slides past at its own speed: the mountains slowly, the street fast. */
 export class Strip {
@@ -26,16 +26,18 @@ export class Strip {
       sizeInDots(canvas, width, height, x, y);
       return canvas;
     });
-    this.pieces.push({ x, width, hours });
+    this.pieces.push({ x, y, width, hours });
     return hours;
   }
 
   /** `down`: how many dots below the top of the screen it starts. `drift`: how far the wind has moved it. */
-  draw({ sizes: { cols, dot }, cam, hour, lift }: Scene, down: number, drift = 0) {
+  draw({ sizes: { cols, rowsAll, dot }, cam, hour, lift }: Scene, down: number, drift = 0) {
     const left = Math.round(cam * this.speed) - drift;
-    this.layer.move(-left, down + Math.round(lift * this.sink), dot);
-    for (const { x, width, hours } of this.pieces) {
-      hours.draw(hour, x < left + cols + 1 && x + width > left - 1);
+    const top = down + Math.round(lift * this.sink);
+    this.layer.move(-left, top, dot);
+    // During a jump the whole town rushes by below the screen. Nobody sees it, so nothing has to be coloured for it.
+    for (const { x, y, width, hours } of this.pieces) {
+      hours.draw(hour, x < left + cols + 1 && x + width > left - 1 && top + y < rowsAll);
     }
   }
 

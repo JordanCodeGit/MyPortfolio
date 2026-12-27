@@ -5,13 +5,14 @@ import {
   aim,
   buildRoute,
   hourAt,
+  type Pace,
   PACES,
+  readable,
+  type Route,
   scrollOf,
   spot,
   where,
   wordsTop,
-  type Pace,
-  type Route,
 } from "../lib/walk/route.ts";
 import { measure } from "../lib/walk/sizes.ts";
 import world from "../lib/walk/world.json" with { type: "json" };
@@ -162,5 +163,20 @@ test("the next paper card waits below the screen", () => {
   });
   for (const [i, place] of places.entries()) {
     if (i > 0) assert.ok(wordsTop(place, sizes.vars.top, places[i - 1].to) >= 390, STOPS[i]);
+  }
+});
+
+test("a link that gets the focus is brought to where its words can be read", () => {
+  const place = { from: 1000, to: 1300, over: 100, cam: 0, x: 0, menu: 0, hour: 0, way: 0 };
+  const height = 400;
+  assert.deepEqual(readable(place, height, 0, 30), [1000, 1000], "the first line is gone as soon as they move");
+  assert.deepEqual(readable(place, height, 60, 90), [1000, 1060], "one that scrolls by");
+  assert.deepEqual(readable(place, height, 200, 230), [1000, 1300], "one that's always there");
+  assert.deepEqual(readable(place, height, 350, 380), [1080, 1300], "one that has to come up first");
+  for (const [top, bottom] of [[0, 30], [60, 90], [200, 230], [350, 380], [370, 400]]) {
+    for (const scroll of readable(place, height, top, bottom)) {
+      const words = wordsTop(place, 100, scroll);
+      assert.ok(words + top >= 100 && words + bottom <= 100 + height - place.over, `${top} at ${scroll}`);
+    }
   }
 });

@@ -116,6 +116,14 @@ export function wordsTop({ from, to, over }: Place, top: number, scroll: number)
   return top + Math.max(0, from - scroll) - clamp(scroll - from, 0, over) - Math.max(0, scroll - to);
 }
 
+/**
+ * Between these scroll positions a part of the words stands free in the sky. `height` is how high the words are, `top`
+ * and `bottom` where the part begins and ends in them.
+ */
+export function readable({ from, to, over }: Place, height: number, top: number, bottom: number): [number, number] {
+  return [from + clamp(bottom - (height - over), 0, over), top < over ? from + top : to];
+}
+
 /** Starts and stops within a few steps, and moves evenly in between. */
 function walkEase(p: number): number {
   const r = 0.12;

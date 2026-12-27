@@ -1,4 +1,5 @@
 import { Layer, makeSheet, sizeInDots } from "./canvas.ts";
+import type { Jump } from "./jump.ts";
 import { clamp, mix, soft } from "./math.ts";
 import type { Scene } from "./scene.ts";
 import type { Sprites } from "./sprites.ts";
@@ -74,6 +75,8 @@ const BESIDE: Record<Companion, { ahead: number; foot: number }> = {
   panda: { ahead: 24, foot: 249 },
 };
 const FOLLOWS = 36;
+/** In a jump the companion takes off so many seconds after him. */
+const LATER = 0.08;
 /** The legs while he walks: left, together, right, together. */
 const WALK = ["j1", "j0", "j2", "j0"];
 
@@ -86,15 +89,24 @@ function blinks(time: number, who: number): boolean {
   return since % every < 0.14 || (who === 1 && since > 0.3 && since < 0.44);
 }
 
+/** A jump, and where both were when it began: his feet, and how far away from him the companion was. */
+type Flight = { jump: Jump; foot: number; petAway: number; petFoot: number };
+
 export class Figures {
   who: Companion = "panda";
   /** Where the companion is in the town, for its bubble and for a jump. */
   pet = { x: 0, foot: FOOT };
+  /** The row his feet are on. */
+  private foot = FOOT;
+  private flight?: Flight;
 
   private readonly waiting: Record<Companion, Figure>;
   private readonly owl: Figure;
   private readonly companion: Figure;
   private readonly jordan: Figure;
+  /** Where he lands and where the companion lands. */
+  private readonly dust: Figure[];
+  private dusty = false;
   private street!: Street;
   private homes!: Homes;
   /** The companion falls behind a bit when he starts, and catches up when he stops. */
@@ -109,6 +121,7 @@ export class Figures {
     this.owl = figure();
     this.companion = figure();
     this.jordan = figure();
+    this.dust = [figure(), figure()];
   }
 
   /** `homes`: where the three animals wait on the first screen. */
@@ -124,7 +137,7 @@ export class Figures {
     const { x, index, between } = him.at;
     const dx = x - this.lastX || 0;
     this.lastX = x;
-    this.lag = still ? 0 : clamp(this.lag - dx * 0.5, -16, 16) * Math.exp(-dt * 7);
+    this.lag = still || him.jump ? 0 : clamp(this.lag - dx * 0.5, -16, 16) * Math.exp(-dt * 7);
     if (Math.abs(this.lag) < 0.4) this.lag = 0;
 
     const atEnd = him.at.b === him.at.a && him.shrunk === 1;
@@ -132,13 +145,15 @@ export class Figures {
     this.seated = still ? (sits ? 1 : 0) : clamp(this.seated + (sits ? dt * 2 : -dt * 3.5), 0, 1);
 
     this.drawWaiting(scene, still);
+    this.drawDust(scene, him, still ? Infinity : now - him.landed);
+    if (him.jump) return this.drawFlight(scene, him, him.jump, now);
     this.drawJordan(scene, him, now, still);
     this.drawCompanion(scene, him, now, still, index > 0 && between === 0);
   }
 
   /** Someone is still on the way to their place. */
   get busy(): boolean {
-    return this.lag !== 0 || (this.seated > 0 && this.seated < 1);
+    return this.dusty || this.lag !== 0 || (this.seated > 0 && this.seated < 1);
   }
 
   private put(scene: Scene, figure: Figure, name: string, x: number, foot: number, face: Face = 1, white = 0) {
@@ -163,10 +178,52 @@ export class Figures {
     this.put(scene, this.owl, hops ? "owy1" : `owy${eyes(4)}`, x, hops ? foot - 2 : foot);
   }
 
+  /** Only the stage is higher than the street. */
+  private groundAt(x: number): number {
+    return FOOT - heightAt(this.street.ground, x + 11);
+  }
+
+  /** Two small clouds where their feet came down, `since` milliseconds ago. */
+  private drawDust(scene: Scene, { at }: Walker, since: number) {
+    this.dusty = since < 400;
+    this.dust.forEach((cloud, i) => {
+      const step = Math.floor((since - i * 90) / 85);
+      if (step < 0 || step > 2) return cloud.hide();
+      this.put(scene, cloud, `dust${step}`, at.x - (i === 0 ? 8 : 40), this.groundAt(at.x) + 1);
+    });
+  }
+
+  /** Both of them in the air. The town drops, but they don't. */
+  private drawFlight(scene: Scene, him: Walker, jump: Jump, now: number) {
+    const { who, pet } = this;
+    const { at, end, face } = him;
+    if (this.flight?.jump !== jump) {
+      this.flight = { jump, foot: this.foot, petAway: pet.x - at.x, petFoot: pet.foot };
+    }
+    const { foot, petAway, petFoot } = this.flight;
+    const air = { ...scene, lift: 0 };
+    const rise = (p: number) => 4 * jump.high * p * (1 - p);
+
+    const p = jump.progress();
+    this.foot = mix(foot, this.groundAt(end.x), p) - rise(p);
+    const pose = p === 1 || (p === 0 && !jump.again) ? "duck" : p < 0.5 ? "up" : "down";
+    // With his arms up he's wider.
+    this.put(air, this.jordan, pose, at.x - (pose === "duck" ? 0 : face > 0 ? 3 : 6), this.foot, face);
+
+    const q = jump.progress(jump.again ? 0 : LATER);
+    const place = this.beside(1, jump.goal, end.x);
+    this.pet = { x: at.x + mix(petAway, place.x - end.x, soft(q)), foot: mix(petFoot, place.foot, q) - 0.86 * rise(q) };
+    const flies = q < 1 && (q > 0 || jump.again);
+    const wings = flies && who === "owy";
+    const picture = wings ? 2 + (Math.floor(now / 110) % 2) : flies ? 2 : 0;
+    this.put(air, this.companion, `${who}${picture}`, wings ? this.pet.x - 10 : this.pet.x, this.pet.foot, face);
+  }
+
   private drawJordan(scene: Scene, him: Walker, now: number, still: boolean) {
     const { shrunk, steps, face, running, at } = him;
+    const foot = this.groundAt(at.x);
+    this.foot = foot;
     if (shrunk < 0.9) return this.jordan.hide();
-    const foot = FOOT - heightAt(this.street.ground, at.x + 11);
     if (!still && him.walking(now)) {
       const step = Math.floor(steps);
       const pose = running ? `r${step % 2}` : WALK[step % 4];
@@ -175,9 +232,17 @@ export class Figures {
     const shut = !still && blinks(scene.time, 1);
     if (this.seated > 0.25) return this.put(scene, this.jordan, shut ? "sitb" : "sit", at.x, SEAT);
     const white = shrunk === 1 ? 0 : Math.ceil((1 - clamp((shrunk - 0.93) / 0.07, 0, 1)) * 4) / 4;
-    // Only the stage is higher than the street, and up there he holds a microphone.
+    // On the stage he holds a microphone.
     const [open, closed] = foot < FOOT ? ["mic", "micb"] : ["j0", "jb"];
     this.put(scene, this.jordan, shut ? closed : open, at.x, foot, 1, white);
+  }
+
+  /** Where the companion belongs: at the sign as long as the portrait is there, then right behind him. */
+  private beside(up: number, way: number, x: number) {
+    const [homeX, homeFoot] = this.homes[this.who];
+    const near = soft(clamp((up + clamp(way / 60, 0, 1) - 0.5) / 0.8, 0, 1));
+    const own = mix(homeX, x - FOLLOWS, near);
+    return { x: own, foot: mix(homeFoot, FOOT + 1, near) - heightAt(this.street.ground, own + 16), near };
   }
 
   private drawCompanion(scene: Scene, him: Walker, now: number, still: boolean, atPlace: boolean) {
@@ -186,11 +251,8 @@ export class Figures {
     const eyes = !still && blinks(scene.time, 0) ? "b" : "";
 
     // It gets up while the portrait shrinks, and then it follows him.
-    const up = still ? shrunk : soft(clamp((shrunk + clamp(way / 60, 0, 1) - 0.5) / 0.8, 0, 1));
-    const [homeX, homeFoot] = this.homes[who];
-    const behind = at.x - FOLLOWS + this.lag;
-    let x = mix(homeX, behind, up);
-    let foot = mix(homeFoot, FOOT + 1, up) - heightAt(this.street.ground, x + 16);
+    const place = this.beside(shrunk, way, at.x + this.lag);
+    let { x, foot } = place;
 
     if (seated > 0) {
       const { ahead, foot: seat } = BESIDE[who];
@@ -204,7 +266,7 @@ export class Figures {
 
     this.pet = { x, foot };
     const walking = him.walking(now);
-    const hurries = up > 0 && up < 1;
+    const hurries = place.near > 0 && place.near < 1;
     if (!still && (walking || hurries || Math.abs(this.lag) > 1.2)) {
       const step = Math.floor(hurries && !walking ? now / 90 : steps + 0.5) % 2;
       return this.put(scene, companion, who + step, x, foot - step, walking && way > 1 ? face : 1);
