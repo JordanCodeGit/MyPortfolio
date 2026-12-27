@@ -43,7 +43,7 @@ const MENU = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.4, 6, 7, 8];
 const BOARD_STOPS = [4, 6, 8];
 const BOARD = 140 + 9;
 /** From this row of the drawing on, the trees hide everything behind them. */
-const HIDDEN = 215;
+export const HIDDEN = 215;
 
 type Plan = {
   /** For every stop: left edge of the view, and where he stands. */

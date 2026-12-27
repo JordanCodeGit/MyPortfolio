@@ -1,4 +1,4 @@
-import type { Route } from "./route.ts";
+import { HIDDEN, wordsTop, type Route } from "./route.ts";
 import type { Sizes } from "./sizes.ts";
 
 /** The words are normal text of the page. This makes them fit into the sky and measures them. */
@@ -130,6 +130,19 @@ export const around = (boxes: Line[]): Line => [
   Math.max(...boxes.map(([, , right]) => right)),
   Math.max(...boxes.map(([, , , bottom]) => bottom)),
 ];
+
+/** The lines that can be seen right now, in dots of the screen. Paper cards don't count: nothing flies over them. */
+export function linesInView(words: Words[], route: Route, scroll: number, { vars, dot, down, rowsAll }: Sizes): Line[] {
+  return words.flatMap(({ card, lines, height }, i) => {
+    const top = (i === 0 ? vars.top0 - scroll : wordsTop(route[i], vars.top, scroll)) / dot;
+    // The first words stand in front of the trees, all others wait behind them.
+    const end = i === 0 ? rowsAll : down + HIDDEN;
+    if (card || top > end || top + height / dot < 0) return [];
+    return lines
+      .map(([left, upper, right, lower]): Line => [left, upper + top, right, Math.min(lower + top, end)])
+      .filter(([, upper]) => upper < end);
+  });
+}
 
 /** Leaves as much room between the words as the way through the town is long. */
 export function spaceWords(words: Words[], route: Route, { vars: { top }, rows, dot }: Sizes) {

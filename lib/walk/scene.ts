@@ -9,6 +9,16 @@ export type Scene = {
   hour: number;
   /** How many dots the town has dropped during a jump. */
   lift: number;
-  /** Seconds, for everything that sways by itself. */
+  /** Seconds, for blinking eyes. */
   time: number;
+  breeze: Breeze;
+};
+
+/** The wind moves leaves, grass, clouds, birds and the kite. */
+export type Breeze = {
+  on: boolean;
+  /** For how many seconds it has been blowing. */
+  time: number;
+  /** This picture shows a new moment of it. In between, things only slide along with the town. */
+  next: boolean;
 };

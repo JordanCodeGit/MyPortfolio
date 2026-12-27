@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOPS } from "../lib/content.ts";
 import { measure } from "../lib/walk/sizes.ts";
-import { freeSky, tooLow, upTo, type Line } from "../lib/walk/words.ts";
+import { HIDDEN, type Place } from "../lib/walk/route.ts";
+import { freeSky, linesInView, tooLow, upTo, type Line, type Words } from "../lib/walk/words.ts";
 import world from "../lib/walk/world.json" with { type: "json" };
 
 const phone = measure({ width: 394, small: 674, large: 786, dpr: 3.25, notch: 0 });
@@ -42,4 +43,25 @@ test("words that scroll by first stop where something begins", () => {
   assert.equal(upTo(begins, 15), 26);
   assert.equal(upTo(begins, 27), 38);
   assert.equal(upTo(begins, 55), 55, "after the last one");
+});
+
+test("the wind knows which lines are on the screen and where they are", () => {
+  const { dot, vars } = phone;
+  const words = (card = false) => ({ card, lines, height: 62 * dot, over: 0 }) as unknown as Words;
+  const place = (from: number) => ({ from, to: from + 200, over: 0 }) as Place;
+  const route = [place(0), place(1500), place(3000)];
+  const seen = (scroll: number, card = false) => linesInView([words(), words(card), words()], route, scroll, phone);
+  const at = (top: number) => lines.map(([left, up, right, down]) => [left, up + top, right, down + top]);
+
+  assert.deepEqual(seen(0), at(vars.top0 / dot), "the first words, before anyone scrolls");
+  assert.deepEqual(seen(1500), at(vars.top / dot), "words at rest");
+  assert.deepEqual(seen(1600), at(vars.top / dot), "still at rest");
+  assert.deepEqual(seen(1500 - 100), at((vars.top + 100) / dot), "words that come up");
+  assert.deepEqual(seen(1700 + 50), at((vars.top - 50) / dot), "words that leave");
+  assert.deepEqual(seen(2300), [], "nobody there on the way");
+  assert.deepEqual(seen(1500, true), [], "a paper card stands in front of the leaves anyway");
+  const trees = phone.down + HIDDEN;
+  assert.deepEqual(seen(1500 + vars.top - (trees + 1) * dot), [], "words that wait behind the trees");
+  const [first, ...more] = seen(1500 + vars.top - (trees - 10) * dot);
+  assert.ok(first[3] <= trees && more.length === 0, "the first line looks over the trees");
 });

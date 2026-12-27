@@ -4,6 +4,7 @@ import type { Frame } from "./frame.ts";
 import { idle } from "./idle.ts";
 import { clamp, mix, soft } from "./math.ts";
 import type { Sizes } from "./sizes.ts";
+import type { Line } from "./words.ts";
 
 /** He gets smaller in this many steps. From GONE on, the small figure stands there instead. */
 const STEPS = 48;
@@ -183,6 +184,14 @@ export class Portrait {
     if (!here || !this.picture) return;
     if (n === 0) this.drawBig(level);
     else this.drawSmall(n);
+  }
+
+  /** Where his face is as long as he's big, in dots of the screen. */
+  face(shrunk: number): Line[] {
+    if (shrunk > 0.3) return [];
+    const { left, top, width, height } = this.frame;
+    const { dot } = this.sizes;
+    return [[(left + 0.34 * width) / dot, (top + 0.05 * height) / dot, (left + 0.68 * width) / dot, (top + 0.32 * height) / dot]];
   }
 
   /** The higher the level, the more dots are missing, and the photo behind them shows. */

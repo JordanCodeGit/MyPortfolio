@@ -1,7 +1,8 @@
 import { Layer, loadPicture, makeDiv, makeSheet, sizeInDots, type Sheet } from "./canvas.ts";
 import { Hours } from "./hours.ts";
 import { grade, HOURS, split } from "./light.ts";
-import type { Scene } from "./scene.ts";
+import type { Breeze, Scene } from "./scene.ts";
+import { leanAt } from "./wind.ts";
 import { world } from "./world.ts";
 
 /** The drawings repeat after this many dots. */
@@ -73,25 +74,25 @@ export class Lawn {
     this.drawnAt = NaN;
   }
 
-  draw({ sizes: { cols, dot, down }, cam, hour, lift }: Scene, lean?: (x: number) => number) {
+  draw({ sizes: { cols, dot, down }, cam, hour, lift, breeze }: Scene) {
     if (!this.grass || !this.meadow) return;
     const left = Math.round(cam * world.speeds.grass);
     const drop = down + Math.round(lift * 1.12);
     this.slide.move(-(left % TILE), drop, dot);
     this.body.draw(hour);
     const fresh = Math.abs(left - this.drawnAt) <= MARGIN - 4 && Math.abs(hour - this.drawnHour) <= 0.12;
-    if (lean || !fresh) this.drawTips(left, cols, hour, lean);
+    if (breeze.next || !fresh) this.drawTips(left, cols, hour, breeze);
     this.tips.move(this.drawnAt - left - MARGIN, drop + TIPS, dot);
   }
 
-  private drawTips(left: number, cols: number, hour: number, lean: (x: number) => number = () => 0) {
+  private drawTips(left: number, cols: number, hour: number, { on, time }: Breeze) {
     const { ink } = this;
     const [index, next] = split(hour);
     ink.clearRect(0, 0, ink.canvas.width, TIP_ROWS);
     const paint = (picture: HTMLCanvasElement, strength: number) => {
       ink.globalAlpha = strength;
       for (let x = Math.floor((left - MARGIN) / TUFT) * TUFT; x < left + cols + MARGIN; x += TUFT) {
-        const from = (((x - lean(x)) % TILE) + TILE) % TILE;
+        const from = (((x - (on ? leanAt(x, time) : 0)) % TILE) + TILE) % TILE;
         ink.drawImage(picture, from, 0, TUFT, TIP_ROWS, x - left + MARGIN, 0, TUFT, TIP_ROWS);
       }
     };

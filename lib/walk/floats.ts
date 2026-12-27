@@ -168,7 +168,8 @@ export class Floats {
   }
 
   draw(scene: Scene) {
-    const { hour, cam, lift, time } = scene;
+    const { hour, cam, lift } = scene;
+    const { time } = scene.breeze;
     const { dot, cols } = scene.sizes;
     // They get dark before the rest of the sky does, because the words in front of them turn light.
     const [index, next] = split(hour);

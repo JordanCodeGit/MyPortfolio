@@ -28,6 +28,8 @@ export class Town {
   private readonly strips = new Map<RowName, Strip>();
   private readonly hours = new Map<string, Hours>();
   private round = 0;
+  /** Everything along the way has been painted. */
+  loaded = false;
 
   /** The rows go into three layers of the page: behind the words, in front of them, and in front of him. */
   constructor(street: Street, behind: HTMLElement, front: HTMLElement, near: HTMLElement) {
@@ -54,6 +56,7 @@ export class Town {
    */
   async load(cam: number, cols: number, sights: Sight[]) {
     const round = ++this.round;
+    this.loaded = false;
     const jobs = ROWS.flatMap(({ name, speed }) =>
       this.street.layers[name].pieces.flatMap(([file, x, width]): Job[] => {
         const seen = sights.filter((s) => s.cam * speed < x + width + 8 && s.cam * speed + cols > x - 8);
@@ -75,7 +78,7 @@ export class Town {
         await this.paint(job, false);
       }
     };
-    void Promise.all([work(), work(), work()]);
+    void Promise.all([work(), work(), work()]).then(() => (this.loaded = round === this.round));
   }
 
   /** One picture in the light of every hour it's seen in. Without it, the rest of the town stays as it is. */
