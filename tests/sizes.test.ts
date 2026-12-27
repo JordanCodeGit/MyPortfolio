@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { measure, type Screen } from "../lib/walk/sizes.ts";
+
+const at = (width: number, small: number, dpr: number, more: Partial<Screen> = {}) =>
+  measure({ width, small, large: small, dpr, notch: 0, ...more });
+
+const phones = [
+  [320, 568, 2], [360, 560, 3], [360, 664, 3], [360, 640, 3], [360, 780, 3], [375, 667, 2], [390, 664, 3],
+  [390, 844, 3], [393, 852, 3], [412, 785, 2.625], [412, 915, 2.625], [430, 932, 3],
+];
+const sideways = [[568, 320, 2], [667, 375, 2], [740, 360, 3], [844, 390, 3], [932, 430, 3]];
+const tablets = [[600, 960, 2], [768, 1024, 2], [820, 1180, 2], [1024, 1366, 2]];
+const windows = [
+  [1024, 768, 2], [900, 700, 1], [1100, 700, 1], [1180, 820, 2], [1280, 585, 1.5], [1366, 633, 1], [1440, 900, 2],
+  [1536, 730, 1.25], [1679, 991, 1.5], [1920, 950, 1], [2560, 1300, 1], [3440, 1300, 1],
+];
+
+test("one dot is a whole number of screen pixels", () => {
+  for (const [w, h, dpr] of [...phones, ...sideways, ...tablets, ...windows]) {
+    const pixels = at(w, h, dpr).dot * dpr;
+    assert.ok(Math.abs(pixels - Math.round(pixels)) < 1e-9 && pixels >= 1, `${w} x ${h}: ${pixels}`);
+  }
+});
+
+test("phones and upright tablets see 176 to 262 dots", () => {
+  for (const [w, h, dpr] of [...phones, ...tablets]) {
+    const { cols, layout } = at(w, h, dpr);
+    assert.equal(layout, "phone");
+    assert.ok(cols >= 176 && cols <= 262, `${w} x ${h}: ${cols}`);
+  }
+});
+
+test("a phone held sideways is flat", () => {
+  for (const [w, h, dpr] of sideways) {
+    const { classes, layout } = at(w, h, dpr);
+    assert.ok(classes.flat && classes.broad && layout !== "phone", `${w} x ${h}`);
+  }
+});
+
+test("the whole height of the town fits into a window", () => {
+  for (const [w, h, dpr] of windows) {
+    const { rows, classes } = at(w, h, dpr);
+    assert.ok(rows >= 296 && !classes.flat && !classes.tall, `${w} x ${h}: ${rows}`);
+  }
+});
+
+test("his laptop", () => {
+  const { layout, dot, cols, vars } = at(1679, 951, 1.5);
+  assert.equal(layout, "wide");
+  assert.equal(dot, 4 / 1.5);
+  assert.equal(cols, 630);
+  assert.equal(vars.side, 60);
+});
+
+test("his phone", () => {
+  const { layout, dot, cols, rows, rowsAll, vars } = at(394, 674, 3.25, { large: 786 });
+  assert.equal(layout, "phone");
+  // His phone reported these numbers itself on 27 December.
+  assert.equal(dot, 6 / 3.25);
+  assert.equal(cols, 214);
+  assert.ok(rows > 365 && rows < 366);
+  assert.equal(rowsAll, 426);
+  assert.equal(vars.text, 16.5);
+});
+
+test("words keep away from a notch", () => {
+  assert.equal(at(844, 390, 3, { notch: 47 }).vars.side, 55);
+  assert.equal(at(844, 390, 3).vars.side, 24);
+});
+
+test("measure needs nothing from outside, because the page runs it as text before the first paint", () => {
+  const copy = new Function(`return (${measure.toString()})`)() as typeof measure;
+  const screen = { width: 1366, small: 633, large: 633, dpr: 1, notch: 0 };
+  assert.deepEqual(copy(screen), measure(screen));
+});

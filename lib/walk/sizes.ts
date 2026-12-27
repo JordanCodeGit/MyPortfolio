@@ -1,0 +1,156 @@
+/**
+ * How big everything is on this screen. The page runs these functions as text before the first paint, so the words
+ * already have their final size when the town arrives. That's why none of them may use anything from outside itself.
+ */
+
+export type Screen = {
+  width: number;
+  /** Height with the address bar of a phone showing. */
+  small: number;
+  /** Height without it. */
+  large: number;
+  dpr: number;
+  /** How far the notch of a phone held sideways reaches into the page. */
+  notch: number;
+};
+
+export type Sizes = {
+  /** Which drawing and which views: upright, a smaller window, or a wide one. */
+  layout: "phone" | "laptop" | "wide";
+  tall: boolean;
+  flat: boolean;
+  big: boolean;
+  /** One dot of the drawing in CSS pixels, always a whole number of screen pixels. */
+  dot: number;
+  /** How many dots fit on the screen. */
+  cols: number;
+  rows: number;
+  /** The same height without the address bar. */
+  rowsAll: number;
+  /** How many dots the drawing (300 high) starts below the top of the screen. */
+  down: number;
+  /** Height of the sky behind the bar, in dots. */
+  strip: number;
+  /** Classes for the page, see globals.css. */
+  classes: Record<string, boolean>;
+  /** CSS variables in pixels. */
+  vars: Record<string, number>;
+};
+
+export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
+  const clamp = (v: number, least: number, most: number) => Math.min(most, Math.max(least, v));
+
+  const tall = width <= small * 1.05 || (width < 700 && small >= 520); // upright: phones and tablets
+  const flat = !tall && small < 520; // a phone held sideways
+  const low = flat && small < 345; // … with the browser's own bar still showing
+  const big = tall && width >= 700; // a tablet held upright
+  const little = tall ? small < 700 : small < 760;
+
+  // Upright, the width decides how big a dot is. Otherwise the whole height of the town has to fit in.
+  let n: number;
+  if (tall) {
+    const cols = (k: number) => (width * dpr) / k;
+    n = Math.max(1, Math.floor(2 * dpr + 0.3));
+    while (cols(n) > 262) n++;
+    while (n > 1 && cols(n) < 176) n--;
+    while (n > 1 && (small * dpr) / n < 310 && cols(n - 1) <= 262) n--;
+  } else {
+    n = Math.max(1, Math.floor((small * dpr) / (flat ? 270 : 296)));
+  }
+  const dot = n / dpr;
+  const cols = Math.ceil(width / dot);
+  const rows = small / dot;
+  // On a low phone a part of the grass goes below the edge, so the words get more sky.
+  const drop = tall ? clamp((400 - rows) / 55, 0, 1) * 14 : clamp((rows - 300) / 2, 0, 8);
+
+  // Text sizes and where the words rest.
+  let top: number, h1: number, h2: number, text: number;
+  if (tall) {
+    top = little ? 104 : 110;
+    h1 = clamp(Math.min(25 + small * 0.077, (small - 452) * 0.34), 54, big ? 128 : 96);
+    h2 = clamp(h1 * 0.86, 58, big ? 104 : 78);
+    text = big ? 21 : width < 350 ? 15 : little ? 16.5 : 17;
+  } else if (flat) {
+    top = low ? 57 : 62;
+    h1 = low ? Math.min(42, width * 0.066) : Math.min(56, small * 0.15);
+    h2 = low ? 40 : 48;
+    text = low ? 13.5 : 15;
+  } else {
+    const k = clamp((small - 633) / 267, -0.4, 1.4);
+    top = 100 + 32 * clamp(k, 0, 1);
+    h1 = 104 + 31 * k;
+    h2 = 90 + 30 * k;
+    text = 19 + 2 * k;
+  }
+
+  const snug = !tall && width >= 980 && width < 1130;
+  const side = tall ? (big ? 40 : 20) : flat ? 24 : snug ? 36 : 60;
+  const strip = Math.ceil((tall ? 104 : flat ? 58 : Math.min(104, top - 8)) / dot);
+
+  return {
+    layout: tall ? "phone" : cols < 590 ? "laptop" : "wide",
+    tall,
+    flat,
+    big,
+    dot,
+    cols,
+    rows,
+    rowsAll: Math.ceil(large / dot),
+    down: Math.round(rows) - 300 + Math.round(drop),
+    strip,
+    classes: {
+      tall,
+      broad: !tall,
+      big,
+      flat,
+      low,
+      small: little,
+      short: tall && small < 645,
+      narrow: tall && width < 385,
+      tiny: width < 350,
+      // How much room the list of places has in the bar, from most to none.
+      snug,
+      slim: !tall && width >= 640 && width < 980,
+      slimmer: !tall && width >= 640 && width < 780,
+      nolist: !tall && width < 640,
+    },
+    vars: {
+      dot,
+      top,
+      top0: tall || flat ? top : top - 13,
+      side: Math.max(side, notch > 0 ? notch + 8 : 0),
+      h1,
+      h2,
+      text,
+      strip: strip * dot,
+    },
+  };
+}
+
+/** Asks the browser for the numbers that `measure` needs. */
+export function readScreen(): Screen {
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:fixed;visibility:hidden;width:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)";
+  document.body.append(probe);
+  const height = (value: string) => {
+    probe.style.height = value;
+    return probe.getBoundingClientRect().height || innerHeight;
+  };
+  const small = height("100svh");
+  const large = Math.max(small, height("100lvh"));
+  const { paddingLeft, paddingRight } = getComputedStyle(probe);
+  const notch = Math.max(parseFloat(paddingLeft) || 0, parseFloat(paddingRight) || 0);
+  probe.remove();
+  return { width: document.documentElement.clientWidth, small, large, dpr: devicePixelRatio || 1, notch };
+}
+
+/** Hands the sizes to the styles. */
+export function applySizes({ classes, vars }: Pick<Sizes, "classes" | "vars">) {
+  const root = document.documentElement;
+  for (const [name, on] of Object.entries(classes)) root.classList.toggle(name, on);
+  for (const [name, value] of Object.entries(vars)) root.style.setProperty(`--${name}`, `${value}px`);
+}
+
+/** The three steps as a script for the page itself. */
+export const sizesScript = `(${applySizes})((${measure})((${readScreen})()))`;

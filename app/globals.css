@@ -10,7 +10,7 @@
   --font-body: var(--font-zen), system-ui, sans-serif;
 }
 
-/* Sizes. lib/walk/sizes.ts works them out before the first paint; these are for a page without scripts. */
+/* Sizes. lib/walk/sizes.ts replaces them before the first paint; these are for a page without scripts. */
 :root {
   --dot: 2px; /* one dot of the drawing */
   --top: 104px; /* where the words rest, under the bar */
@@ -262,20 +262,18 @@ h1 {
 }
 
 .places {
+  --gap: 10px; /* from the start of one dash to the next */
+  --square: 7px;
+  --apart: 14px; /* between the three squares of Projects */
   position: absolute;
   left: var(--side);
   right: var(--side);
   top: 60px;
   display: flex;
   justify-content: space-between;
-  color: #2e4a5e;
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
-}
-
-html.night .places {
-  color: #d5dbef;
 }
 
 .places li {
@@ -286,7 +284,6 @@ html.night .places {
 .places a {
   position: relative;
   display: block;
-  color: var(--color-ink);
 }
 
 /* 44 pixels high to tap, although the word is small */
@@ -312,7 +309,11 @@ html.night .places {
   right: 6px;
   top: 25px;
   height: 3px;
-  background: repeating-linear-gradient(90deg, var(--color-ink) 0 5px, transparent 5px 10px);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-ink) 0 calc(var(--gap) / 2),
+    transparent calc(var(--gap) / 2) var(--gap)
+  );
   content: "";
 }
 
@@ -320,17 +321,23 @@ html.night .places {
   position: absolute;
   left: 50%;
   top: 23px;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
+  width: var(--square);
+  height: var(--square);
+  margin-left: calc(var(--square) / -2);
   background: var(--color-ink);
   content: "";
 }
 
 .places .three::after {
   box-shadow:
-    -14px 0 0 var(--color-ink),
-    14px 0 0 var(--color-ink);
+    calc(var(--apart) * -1) 0 0 var(--color-ink),
+    var(--apart) 0 0 var(--color-ink);
+}
+
+@media (hover: hover) {
+  .places li:has(a:hover)::after {
+    transform: scale(1.45);
+  }
 }
 
 .long {
@@ -343,6 +350,274 @@ html.night .places {
   line-height: 20px;
 }
 
+/* ------------------------------------------------------ every kind of screen */
+
+/* Wider than high: laptops, and phones held sideways. The places stand in the bar itself. */
+.broad {
+  & .copy {
+    width: calc(490px + var(--side));
+    padding-right: 0;
+  }
+
+  & :is(h1, h2) {
+    margin-bottom: 0.2em;
+  }
+
+  & .row {
+    margin-top: 28px;
+  }
+
+  & .row .button {
+    padding: 15px 26px;
+    font-size: 17px;
+  }
+
+  & .bar {
+    gap: 10px;
+    padding-top: 26px;
+  }
+
+  & .name {
+    margin-right: 0;
+    font-size: 18px;
+  }
+
+  & .long {
+    display: inline;
+  }
+
+  & .cv {
+    padding: 13px 18px;
+    font-size: 15px;
+  }
+
+  & .places {
+    --gap: 12px;
+    --square: 9px;
+    --apart: 18px;
+    --beside: 14px; /* room left and right of a word */
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    justify-content: flex-start;
+    margin: 0 26px 0 auto;
+    padding-bottom: 13px;
+    font-size: 15px;
+    line-height: 24px;
+  }
+
+  & .places li {
+    padding: 0 var(--beside);
+  }
+
+  & .places a {
+    margin: -10px calc(var(--beside) * -1);
+    padding: 10px var(--beside);
+  }
+
+  & .places a::before,
+  & .places li:first-child a::before {
+    inset: 0 0 -14px;
+  }
+
+  & .places::before {
+    left: calc(var(--beside) + 22px);
+    right: calc(var(--beside) + 22px);
+    top: 34px;
+  }
+
+  & .places li::after {
+    top: 31px;
+  }
+}
+
+/* The narrower the window, the closer the places move together. */
+.snug .places {
+  --beside: 9px;
+  margin-right: 14px;
+}
+
+.slim {
+  & .bar {
+    gap: 7px;
+  }
+
+  & .name {
+    font-size: 15px;
+  }
+
+  & .long {
+    display: none;
+  }
+
+  & .places {
+    --apart: 14px;
+    --beside: 6px;
+    margin-right: 6px;
+    font-size: 13px;
+  }
+}
+
+.slimmer .places {
+  --beside: 4px;
+  font-size: 12px;
+}
+
+.nolist {
+  & .places {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  & .name {
+    margin-right: auto;
+  }
+}
+
+/* A phone held sideways. `low`: with the browser's own bar still showing. */
+.flat {
+  & .copy {
+    width: min(58vw, 470px);
+    line-height: 1.42;
+  }
+
+  & .copy p:not(.sign) {
+    color: var(--color-ink);
+  }
+
+  & :is(h1, h2) {
+    margin-bottom: 10px;
+  }
+
+  & h1 br:first-of-type {
+    display: none;
+  }
+
+  /* next to the title: there is no height to spare */
+  & .copy .sign {
+    float: right;
+    margin: 4px 0 0 12px;
+    padding: 3px 9px 4px;
+    font-size: 17px;
+  }
+
+  & #walking-with {
+    display: none;
+  }
+
+  & .row {
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  & .row .button {
+    padding: 10px 18px;
+    font-size: 15px;
+  }
+
+  & .bar {
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  & .name {
+    font-size: 16px;
+  }
+
+  & .cv {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  & .long {
+    display: none;
+  }
+}
+
+.low {
+  & .copy {
+    width: min(70vw, 525px);
+    line-height: 1.37;
+  }
+
+  & :is(h1, h2) {
+    margin-bottom: 7px;
+  }
+
+  & h1 br {
+    display: none;
+  }
+
+  & .copy p {
+    max-width: none;
+  }
+
+  & .copy p + p {
+    margin-top: 0.4em;
+  }
+}
+
+/* A tablet held upright. */
+.big {
+  & .places {
+    font-size: 15px;
+  }
+
+  & .copy .sign {
+    font-size: 26px;
+  }
+
+  & .row .button {
+    padding: 15px 26px;
+    font-size: 18px;
+  }
+}
+
+/* A low, a narrow and a very narrow phone. */
+.short {
+  & :is(h1, h2) {
+    margin-bottom: 12px;
+  }
+
+  & .copy p {
+    line-height: 1.42;
+  }
+
+  & .row {
+    margin-top: 13px;
+  }
+
+  & .row .button {
+    padding-block: 10px;
+  }
+}
+
+.narrow {
+  & .row {
+    gap: 10px;
+  }
+
+  & .row .button {
+    padding-inline: 16px;
+  }
+}
+
+.tiny {
+  & .places {
+    font-size: 11px;
+  }
+
+  & .row {
+    gap: 8px;
+  }
+
+  & .row .button {
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+}
+
 /* ------------------------------------------- the page without the town */
 
 /* One screen per place: words on top, a still picture below. Seen while the town loads, without scripts, and with
@@ -350,9 +625,18 @@ html.night .places {
 html:not([data-walk]) {
   scroll-padding-top: calc(var(--top) + 8px);
 
+  & .copy {
+    width: auto;
+    max-width: calc(560px + var(--side));
+  }
+
   & .bar {
     padding-bottom: 38px;
     background: linear-gradient(#9fd8ea, #a9deec);
+  }
+
+  &.broad .bar {
+    padding-bottom: 6px;
   }
 
   & .stop {
@@ -465,8 +749,9 @@ html[data-walk] .shot:focus-within a {
   padding: 20vh var(--side);
 }
 
+/* without scripts there are no classes for the kind of screen */
 @media (min-width: 700px) {
-  html:not([data-walk]) .places {
+  html:not(.tall, .broad) .places {
     right: auto;
     width: 640px;
   }
