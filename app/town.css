@@ -49,14 +49,16 @@ html:not([data-walk]) .scene {
   image-rendering: pixelated;
 }
 
-.sky {
+.sky,
+.group {
   position: absolute;
   inset: 0;
   isolation: isolate;
 }
 
 .slide,
-.scene > canvas {
+.scene > canvas,
+.group > canvas {
   will-change: transform;
 }
 

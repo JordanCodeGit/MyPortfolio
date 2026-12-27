@@ -1,18 +1,20 @@
 import { Boards } from "./boards.ts";
 import { makeDiv } from "./canvas.ts";
+import { Figures, type Homes } from "./figures.ts";
 import { Floats } from "./floats.ts";
 import { Lawn } from "./lawn.ts";
 import { css, EVENING, HOURS, split } from "./light.ts";
-import { mix } from "./math.ts";
+import { clamp, mix } from "./math.ts";
 import { placeInText, rememberedPlace, rememberPlace, samePlace } from "./place.ts";
-import { aim, buildRoute, hourAt, spot, where, type Pace, type Route } from "./route.ts";
+import { buildRoute, hourAt, spot, where, type Pace, type Route } from "./route.ts";
 import type { Scene } from "./scene.ts";
 import { applySizes, measure, readScreen, type Screen, type Sizes } from "./sizes.ts";
 import { Sky, skyColor, type Area } from "./sky.ts";
 import { Sprites } from "./sprites.ts";
 import { Town, type Sight } from "./town.ts";
+import { Walker } from "./walker.ts";
 import { around, fitWords, spaceWords, type Words } from "./words.ts";
-import { world } from "./world.ts";
+import { world, type View } from "./world.ts";
 
 let started = false;
 
@@ -41,6 +43,8 @@ class Walk {
   private readonly root = document.documentElement;
   private readonly behind = makeScene("behind");
   private readonly front = makeScene("front");
+  private readonly street = makeDiv("group", this.front);
+  private readonly people = makeDiv("group", this.front);
   private readonly near = makeScene("near");
   private readonly above = makeScene("above");
 
@@ -48,6 +52,7 @@ class Walk {
   private readonly sky = new Sky(this.behind, this.above);
   private readonly floats = new Floats(this.behind, this.sprites);
   private readonly lawn = new Lawn(this.near);
+  private readonly figures = new Figures(this.people, this.sprites);
   private readonly towns = new Map<string, { town: Town; boards: Boards }>();
   private readonly shared = Promise.all([this.sprites.load(), this.floats.load(), this.lawn.load()]);
 
@@ -55,13 +60,19 @@ class Walk {
   private sizes!: Sizes;
   private words: Words[] = [];
   private route: Route = [];
+  private walker!: Walker;
   private scene!: Scene;
   private pace: Pace = "medium";
+  /** Some people don't want movement. Then the picture changes from place to place and nobody walks. */
+  private readonly calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   private on = false;
   private layouts = 0;
   private waiting = 0;
   private request = 0;
+  private pause = 0;
+  private last = 0;
+  private busy = false;
   private readonly closed = new AbortController();
 
   async open() {
@@ -71,6 +82,8 @@ class Walk {
     const { signal } = this.closed;
     addEventListener("scroll", this.ask, { passive: true, signal });
     addEventListener("resize", this.resized, { signal });
+    this.calm.addEventListener("change", this.ask, { signal });
+    document.addEventListener("visibilitychange", this.ask, { signal });
     addEventListener("pagehide", () => this.on && rememberPlace(this.route, scrollY), { signal });
     // The words can change too: a browser translates them, or someone enlarges only the text.
     const watch = new ResizeObserver(() => {
@@ -89,6 +102,7 @@ class Walk {
     this.layouts++;
     this.closed.abort();
     clearTimeout(this.waiting);
+    clearTimeout(this.pause);
     for (const scene of [this.behind, this.front, this.near, this.above]) scene.remove();
     delete this.root.dataset.walk;
     this.root.classList.remove("night");
@@ -117,7 +131,7 @@ class Walk {
     let known = this.towns.get(name);
     if (!known) {
       const street = world.streets[name];
-      const town = new Town(street, this.behind, this.front, this.near);
+      const town = new Town(street, this.behind, this.street, this.near);
       known = { town, boards: new Boards(street, town.road) };
       known.town.show(false);
       this.towns.set(name, known);
@@ -168,39 +182,78 @@ class Walk {
     this.sky.build(sizes, eveningWords(this.words, this.route, sizes));
     this.floats.arrange(view, this.route, this.words, sizes);
     this.lawn.resize(sizes.cols);
+    this.figures.arrange(world.streets[name], homesOn(view, sizes));
     for (const [key, known] of this.towns) known.town.show(key === name);
     scrollTo({ top: find(this.route, sizes.vars.top), behavior: "instant" });
+    this.walker = new Walker(this.route, this.pace, sizes);
+    this.walker.put(scrollY);
     this.on = true;
-    this.draw(performance.now());
+    this.busy = false;
+    this.next(performance.now());
   }
 
   private ask = () => {
     if (!this.request && this.on) this.request = requestAnimationFrame(this.next);
   };
 
+  /** Draws one picture. The next one follows at once while somebody moves, otherwise only for blinking eyes. */
   private next = (now: number) => {
     this.request = 0;
+    clearTimeout(this.pause);
     if (!this.on) return;
     try {
-      this.draw(now);
+      this.move(now);
+      this.draw();
     } catch (error) {
-      this.close(error);
+      return this.close(error);
     }
+    if (this.busy) this.ask();
+    else if (!this.calm.matches && !document.hidden) this.pause = window.setTimeout(this.ask, 140);
   };
 
-  private draw(now: number) {
-    const { route, sizes } = this;
-    const at = spot(route, aim(route, Math.max(0, scrollY)), sizes.tall);
-    const hour = Math.round(hourAt(at) * 48) / 48;
+  private move(now: number) {
+    const { walker, route } = this;
+    const scroll = Math.max(0, scrollY);
+    const dt = this.busy ? clamp((now - this.last) / 1000, 0, 0.1) : 1 / 60;
+    this.last = now;
+    if (this.calm.matches) {
+      const { index, between } = where(route, scroll);
+      const place = route[between > 0.5 ? index + 1 : index];
+      if (walker.way !== place.way) this.blend();
+      walker.put(place.from);
+    } else {
+      walker.step(scroll, dt, now);
+    }
+    this.scene = this.look(now);
+    this.figures.draw(this.scene, walker, dt, now, this.calm.matches);
+    this.busy = !this.calm.matches && (this.figures.busy || walker.quiet(now) < 200 || !walker.arrived(scroll));
+  }
+
+  /** For the tests: everybody has arrived. */
+  idle(): boolean {
+    return this.on && !this.busy && this.walker.arrived(Math.max(0, scrollY));
+  }
+
+  private look(now: number): Scene {
+    const hour = Math.round(hourAt(this.walker.at) * 48) / 48;
     this.changeLight(hour);
-    this.scene = { sizes, cam: at.cam, hour, lift: 0, time: now / 1000 };
+    return { sizes: this.sizes, cam: this.walker.at.cam, hour, lift: 0, time: now / 1000 };
+  }
+
+  /** Softens the change from one place to the next when nobody walks there. */
+  private blend() {
+    for (const scene of [this.behind, this.front, this.near]) scene.animate([{ opacity: 0.15 }, { opacity: 1 }], 220);
+  }
+
+  private draw() {
+    const { sizes, scene } = this;
 
     const { town, boards } = this.townOf(sizes.layout === "phone" ? "phone" : "wide");
-    this.sky.draw(hour);
-    this.floats.draw(this.scene);
-    town.draw(this.scene, world.views[sizes.layout].shift);
-    boards.draw(at.cam, sizes.cols);
-    this.lawn.draw(this.scene);
+    this.sky.draw(scene.hour);
+    this.floats.draw(scene);
+    town.draw(scene, world.views[sizes.layout].shift);
+    boards.draw(scene.cam, sizes.cols);
+    this.lawn.draw(scene);
   }
 
   /** What isn't a drawing changes with the day too: the colour of the words, and the browser's own bar on phones. */
@@ -212,6 +265,19 @@ class Walk {
     const bar = document.querySelector<HTMLMetaElement>("meta[name=theme-color]");
     if (bar) bar.content = css(now.map((v, i) => mix(v, soon[i], next)));
   }
+}
+
+/** On a phone held sideways the animals wait right of the buttons, with room for a finger on each. */
+function homesOn({ homes }: View, { flat, dot }: Sizes): Homes {
+  if (!flat) return homes;
+  const buttons = [...document.querySelectorAll("#start .button")].map((e) => e.getBoundingClientRect().right);
+  const first = Math.max(homes.owy[0] - 4, Math.ceil((Math.max(...buttons) + 14) / dot));
+  const apart = Math.max(33, Math.ceil(48 / dot));
+  return {
+    owy: [first, homes.owy[1]],
+    fluffy: [first - 4 + apart, homes.fluffy[1]],
+    panda: [first - 2 + 2 * apart, homes.panda[1]],
+  };
 }
 
 /** Everything that passes by on the way, so each picture is only coloured for the hours it's seen in. */
