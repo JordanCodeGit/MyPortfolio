@@ -178,6 +178,22 @@ h1 {
   padding: 0.14em 0;
 }
 
+/* Behind the lower edge of the first screen, about where the drawing of him stands once the town is there. */
+.photo {
+  --tall: min(60svh, 100vw);
+  position: absolute;
+  top: calc(106svh - var(--tall));
+  right: -16px;
+  width: calc(var(--tall) * 0.667);
+  max-width: none;
+  height: var(--tall);
+}
+
+.broad .photo {
+  --tall: 87svh;
+  right: calc(25vw - 29svh);
+}
+
 .last {
   display: flex;
   flex-wrap: wrap;
@@ -721,14 +737,6 @@ html:not([data-walk]) {
     background: #141d49;
   }
 
-  & .photo {
-    position: absolute;
-    right: -16px;
-    bottom: -6svh;
-    width: auto;
-    height: min(60svh, 100vw);
-  }
-
   & .said {
     width: fit-content;
     max-width: min(24em, 100%);
@@ -765,7 +773,7 @@ html:not([data-walk]) {
 }
 
 /* With the town, the bubble and the pictures are drawn there. Here they stay for screen readers and the keyboard. */
-html[data-walk] :is(.said, .shot, .stop .photo) {
+html[data-walk] :is(.said, .shot) {
   position: absolute;
   width: 1px;
   height: 1px;

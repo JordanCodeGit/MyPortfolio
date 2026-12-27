@@ -1,5 +1,6 @@
 import { loadPicture } from "./canvas.ts";
 import type { Hours } from "./hours.ts";
+import { idle } from "./idle.ts";
 import { grade, HOURS, lightLanterns, type Depth } from "./light.ts";
 import type { Scene } from "./scene.ts";
 import { Strip } from "./strip.ts";
@@ -20,12 +21,6 @@ const ROWS: { name: RowName; depth: Depth; speed: number; sink: number }[] = [
 export type Sight = { cam: number; hour: number };
 
 type Job = { row: RowName; file: string; first: number; last: number; away: number };
-
-const idle = () =>
-  new Promise<void>((done) => {
-    if ("requestIdleCallback" in window) requestIdleCallback(() => done(), { timeout: 400 });
-    else setTimeout(done, 30);
-  });
 
 /** The street with everything behind it, cut into pieces that load one after the other. */
 export class Town {

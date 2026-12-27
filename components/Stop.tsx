@@ -6,15 +6,18 @@ type Props = {
   evening?: boolean;
   /** Stands next to the words instead of between them. */
   photo?: React.ReactNode;
+  /** Things to press on the drawing. They come after the words, also for the keyboard. */
+  controls?: React.ReactNode;
   children: React.ReactNode;
 };
 
 /** One place in the town. The words are normal page text; the town is drawn behind and in front of them. */
-export function Stop({ id, evening = false, photo, children }: Props) {
+export function Stop({ id, evening = false, photo, controls, children }: Props) {
   return (
     <section id={id} className={evening ? "stop evening" : "stop"}>
       {photo}
       <div className="copy">{children}</div>
+      {controls}
     </section>
   );
 }

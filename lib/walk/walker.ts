@@ -43,7 +43,7 @@ export class Walker {
 
   /** `dt` seconds later. `now` is the time in milliseconds. */
   step(scroll: number, dt: number, now: number) {
-    this.shrunk = clamp(this.shrunk + (this.isUp(scroll) ? dt : -dt) / this.pace.turn, 0, 1);
+    this.shrunk = clamp(this.shrunk + (this.awake(scroll) ? dt : -dt) / this.pace.turn, 0, 1);
     this.go(this.goal(scroll), dt);
 
     const before = this.at.x;
@@ -76,8 +76,8 @@ export class Walker {
     }
   }
 
-  /** The portrait has made room for him, or should do so now. */
-  private isUp(scroll: number): boolean {
+  /** The visitor has set off, so the portrait makes room for the small figure. */
+  awake(scroll: number): boolean {
     return scroll > this.wake || this.way > 0.5;
   }
 
@@ -101,7 +101,7 @@ export class Walker {
 
   /** Nothing left to do: he is where the page is. */
   arrived(scroll: number): boolean {
-    return this.shrunk === (this.isUp(scroll) ? 1 : 0) && this.way === this.goal(scroll);
+    return this.shrunk === (this.awake(scroll) ? 1 : 0) && this.way === this.goal(scroll);
   }
 }
 

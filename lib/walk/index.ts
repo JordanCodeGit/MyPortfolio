@@ -2,10 +2,12 @@ import { Boards } from "./boards.ts";
 import { makeDiv } from "./canvas.ts";
 import { Figures, type Homes } from "./figures.ts";
 import { Floats } from "./floats.ts";
+import { portraitFrame } from "./frame.ts";
 import { Lawn } from "./lawn.ts";
 import { css, EVENING, HOURS, split } from "./light.ts";
 import { clamp, mix } from "./math.ts";
 import { placeInText, rememberedPlace, rememberPlace, samePlace } from "./place.ts";
+import { Portrait } from "./portrait.ts";
 import { buildRoute, hourAt, spot, where, type Pace, type Route } from "./route.ts";
 import type { Scene } from "./scene.ts";
 import { applySizes, measure, readScreen, type Screen, type Sizes } from "./sizes.ts";
@@ -41,6 +43,7 @@ const makeScene = (name: string) => {
 
 class Walk {
   private readonly root = document.documentElement;
+  private readonly closed = new AbortController();
   private readonly behind = makeScene("behind");
   private readonly front = makeScene("front");
   private readonly street = makeDiv("group", this.front);
@@ -51,6 +54,7 @@ class Walk {
   private readonly sprites = new Sprites();
   private readonly sky = new Sky(this.behind, this.above);
   private readonly floats = new Floats(this.behind, this.sprites);
+  private readonly portrait = new Portrait(this.near, () => this.ask(), this.closed.signal);
   private readonly lawn = new Lawn(this.near);
   private readonly figures = new Figures(this.people, this.sprites);
   private readonly towns = new Map<string, { town: Town; boards: Boards }>();
@@ -73,12 +77,12 @@ class Walk {
   private pause = 0;
   private last = 0;
   private busy = false;
-  private readonly closed = new AbortController();
 
   async open() {
     await Promise.race([document.fonts.ready, wait(1500)]);
     await this.layout();
     history.scrollRestoration = "auto";
+    if (scrollY < 20 && !location.hash && !this.calm.matches) this.portrait.greet(performance.now());
     const { signal } = this.closed;
     addEventListener("scroll", this.ask, { passive: true, signal });
     addEventListener("resize", this.resized, { signal });
@@ -182,7 +186,9 @@ class Walk {
     this.sky.build(sizes, eveningWords(this.words, this.route, sizes));
     this.floats.arrange(view, this.route, this.words, sizes);
     this.lawn.resize(sizes.cols);
-    this.figures.arrange(world.streets[name], homesOn(view, sizes));
+    const homes = homesOn(view, sizes);
+    this.figures.arrange(world.streets[name], homes);
+    this.placePortrait(view, homes);
     for (const [key, known] of this.towns) known.town.show(key === name);
     scrollTo({ top: find(this.route, sizes.vars.top), behavior: "instant" });
     this.walker = new Walker(this.route, this.pace, sizes);
@@ -190,6 +196,25 @@ class Walk {
     this.on = true;
     this.busy = false;
     this.next(performance.now());
+  }
+
+  private placePortrait({ stops: [[cam, x]] }: View, homes: Homes) {
+    const { screen, sizes } = this;
+    const { dot, vars } = sizes;
+    const [{ copy, lines }] = this.words;
+    const figure = (x - cam + 10) * dot;
+    const frame = portraitFrame(
+      {
+        ...screen,
+        sizes,
+        lines: lines.map(([left, up, right, down]) => [left * dot, up * dot + vars.top0, right * dot, down * dot + vars.top0]),
+        reach: vars.top0 + copy.querySelector<HTMLElement>(".tight")!.offsetTop,
+        animals: (homes.panda[0] - cam + 31) * dot,
+        figure,
+      },
+      Object.keys(world.faces).map(Number),
+    );
+    this.portrait.arrange(frame, sizes, figure);
   }
 
   private ask = () => {
@@ -226,7 +251,9 @@ class Walk {
     }
     this.scene = this.look(now);
     this.figures.draw(this.scene, walker, dt, now, this.calm.matches);
-    this.busy = !this.calm.matches && (this.figures.busy || walker.quiet(now) < 200 || !walker.arrived(scroll));
+    this.portrait.draw(walker.shrunk, walker.awake(scroll), dt, now, this.calm.matches);
+    const walking = !this.calm.matches && (this.figures.busy || walker.quiet(now) < 200 || !walker.arrived(scroll));
+    this.busy = walking || this.portrait.busy;
   }
 
   /** For the tests: everybody has arrived. */
@@ -267,11 +294,21 @@ class Walk {
   }
 }
 
-/** On a phone held sideways the animals wait right of the buttons, with room for a finger on each. */
-function homesOn({ homes }: View, { flat, dot }: Sizes): Homes {
-  if (!flat) return homes;
+/**
+ * Where the animals wait. On a phone held sideways right of the buttons, with room for a finger on each. In a narrow
+ * window they move closer to the buttons, so the portrait fits next to them.
+ */
+function homesOn({ homes }: View, { tall, flat, dot, cols, rows }: Sizes): Homes {
+  if (tall) return homes;
   const buttons = [...document.querySelectorAll("#start .button")].map((e) => e.getBoundingClientRect().right);
-  const first = Math.max(homes.owy[0] - 4, Math.ceil((Math.max(...buttons) + 14) / dot));
+  const after = Math.max(...buttons) / dot;
+  if (!flat) {
+    const elbow = cols - 0.42 * rows - 26 / dot; // of a portrait in full size at the right edge
+    const [by, most] = [homes.panda[0] + 31 - elbow, homes.owy[0] - after - 10 / dot];
+    const closer = ([x, foot]: [number, number]): [number, number] => [x - Math.round(clamp(by, 0, most)), foot];
+    return { owy: closer(homes.owy), fluffy: closer(homes.fluffy), panda: closer(homes.panda) };
+  }
+  const first = Math.max(homes.owy[0] - 4, Math.ceil(after + 14 / dot));
   const apart = Math.max(33, Math.ceil(48 / dot));
   return {
     owy: [first, homes.owy[1]],

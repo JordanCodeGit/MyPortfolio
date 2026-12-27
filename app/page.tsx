@@ -41,7 +41,11 @@ export default function Home() {
       </a>
       <Bar />
       <main id="text" tabIndex={-1}>
-        <Stop id="start" photo={<img className="photo" {...me.photo} fetchPriority="high" />}>
+        <Stop
+          id="start"
+          photo={<img className="photo" {...me.photo} fetchPriority="high" />}
+          controls={<button className="face" type="button" aria-pressed="false" aria-label={labels.photo} />}
+        >
           <h1>
             Junior <br />
             Project <br />

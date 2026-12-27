@@ -100,6 +100,30 @@ html[data-walk] {
   }
 }
 
+/* Behind the drawing of him. The grass and the drawing are in front of the photo, the houses behind it. */
+html[data-walk] .photo {
+  position: fixed;
+  z-index: 3;
+  transform-origin: 0 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Only he can be pointed at, not the sky next to him. The ring for the keyboard goes around all of him. */
+.face {
+  position: absolute;
+  z-index: 4;
+  clip-path: var(--outline);
+
+  html:not([data-walk]) & {
+    display: none;
+  }
+
+  &:focus-visible {
+    clip-path: none;
+  }
+}
+
 /* Too little sky: the words stand on paper, and he walks beside or below it. */
 html[data-walk] .card .copy {
   --color-ink: #13283a;
