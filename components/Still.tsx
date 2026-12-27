@@ -13,15 +13,8 @@ export function Still({ stop }: { stop: StopId }) {
   const sky = skyGradient(STOP_HOURS[STOPS.indexOf(stop)]);
   return (
     <picture className="still" style={{ background: sky }}>
-      <source media={WIDE} srcSet={`/stills/${stop}-wide.webp`} width={860} height={176} />
-      <img
-        src={`/stills/${stop}-phone.webp`}
-        alt=""
-        width={262}
-        height={176}
-        loading={stop === "start" ? "eager" : "lazy"}
-        decoding="async"
-      />
+      <source media={WIDE} srcSet={`/stills/${stop}-wide.webp`} />
+      <img src={`/stills/${stop}-phone.webp`} alt="" loading={stop === "start" ? "eager" : "lazy"} decoding="async" />
     </picture>
   );
 }

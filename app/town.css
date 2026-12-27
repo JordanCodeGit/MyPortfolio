@@ -98,9 +98,14 @@ html[data-walk] {
     top: calc(var(--top) - var(--over, 0px));
   }
 
-  /* The first words only move away, so nothing ever has to cover them. */
+  /* The first words only move away, so nothing ever has to cover them. Between them he can be pointed at. */
   & #start .copy {
     z-index: 4;
+    pointer-events: none;
+
+    & :is(h1, p, .button) {
+      pointer-events: auto;
+    }
   }
 
   & #start {
@@ -135,7 +140,7 @@ html[data-walk] .photo {
 /* Only he can be pointed at, not the sky next to him. The ring for the keyboard goes around all of him. */
 .face {
   position: absolute;
-  z-index: 4;
+  z-index: 3;
   clip-path: var(--outline);
 
   html:not([data-walk]) & {
@@ -143,6 +148,7 @@ html[data-walk] .photo {
   }
 
   &:focus-visible {
+    z-index: 4;
     clip-path: none;
   }
 }

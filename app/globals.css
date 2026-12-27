@@ -841,6 +841,7 @@ html:not([data-walk]) {
     width: max(100%, var(--dot) * var(--cols));
     max-width: none;
     height: auto;
+    aspect-ratio: var(--cols) / 176;
     image-rendering: crisp-edges;
     image-rendering: pixelated;
   }
@@ -916,6 +917,10 @@ html[data-walk] .shot:focus-within a {
 }
 
 @media print {
+  html {
+    background: none !important;
+  }
+
   .bar,
   .scene,
   .panel,
@@ -925,7 +930,8 @@ html[data-walk] .shot:focus-within a {
   .row,
   .shot,
   .photo,
-  .still {
+  .still,
+  .last a[href^="#"] {
     display: none !important;
   }
 
@@ -941,6 +947,12 @@ html[data-walk] .shot:focus-within a {
   }
 
   html .stop .copy {
-    position: static;
+    position: static !important;
+  }
+
+  html .stop .sign {
+    padding: 0;
+    background: none;
+    color: #000;
   }
 }
