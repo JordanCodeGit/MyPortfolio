@@ -13,13 +13,14 @@ import { Lawn } from "./lawn.ts";
 import { EVENING } from "./light.ts";
 import { goTo, linkedStop } from "./links.ts";
 import { clamp } from "./math.ts";
+import { drawMist, mistOver, type Mist } from "./mist.ts";
 import { Panel, saysOf } from "./panel.ts";
 import { Pick } from "./pick.ts";
 import { openPictures } from "./pictures.ts";
 import { placeInText, rememberedPlace, rememberPlace, samePlace } from "./place.ts";
 import { Portrait } from "./portrait.ts";
 import { Pulse } from "./pulse.ts";
-import { buildRoute, hourAt, readable, ROUNDED, where, type Route } from "./route.ts";
+import { buildRoute, hourAt, readable, ROUNDED, where, wordsTop, type Route } from "./route.ts";
 import type { Breeze, Scene } from "./scene.ts";
 import { sightsAlong } from "./sights.ts";
 import { applySizes, measure, readScreen, type Screen, type Sizes } from "./sizes.ts";
@@ -28,8 +29,8 @@ import { Sprites } from "./sprites.ts";
 import { Talk } from "./talk.ts";
 import { Town } from "./town.ts";
 import { CLOSE, Walker } from "./walker.ts";
-import { around, fitWords, linesInView, spaceWords, type Line, type Words } from "./words.ts";
-import { world, type View } from "./world.ts";
+import { around, fitWords, freeSky, linesInView, spaceWords, type Line, type Words } from "./words.ts";
+import { world, type Street, type View } from "./world.ts";
 
 /** Milliseconds between two pictures while only the wind moves, or only eyes blink. */
 const WINDY = 78;
@@ -57,12 +58,14 @@ const makeScene = (name: string) => {
   return scene;
 };
 
+type Version = { street: Street; town: Town; boards: Boards };
+
 class Walk {
   private readonly root = document.documentElement;
   private readonly closed = new AbortController();
   private readonly behind = makeScene("behind");
   private readonly front = makeScene("front");
-  private readonly street = makeDiv("group", this.front);
+  private readonly houses = makeDiv("group", this.front);
   private readonly people = makeDiv("group", this.front);
   private readonly near = makeScene("near");
   private readonly above = makeScene("above");
@@ -80,8 +83,8 @@ class Walk {
   private readonly talk = new Talk(this.over, () => this.ask());
   private readonly panel = new Panel((choice) => this.changed(choice), this.closed.signal);
   /** One for upright screens and one for wide ones, and which of them is showing. */
-  private readonly towns = new Map<string, { town: Town; boards: Boards }>();
-  private here!: { town: Town; boards: Boards };
+  private readonly towns = new Map<string, Version>();
+  private here!: Version;
   private readonly shared = Promise.all([this.sprites.load(), this.floats.load(), this.lawn.load()]);
 
   private screen!: Screen;
@@ -183,8 +186,8 @@ class Walk {
     let known = this.towns.get(name);
     if (!known) {
       const street = world.streets[name];
-      const town = new Town(street, this.behind, this.street, this.near);
-      known = { town, boards: new Boards(street, town.road) };
+      const town = new Town(street, this.behind, this.houses, this.near);
+      known = { street, town, boards: new Boards(street, town.road) };
       known.town.show(false);
       this.towns.set(name, known);
     }
@@ -416,9 +419,21 @@ class Walk {
     this.floats.draw(scene);
     here.town.draw(scene, world.views[sizes.layout].shift);
     here.boards.draw(scene.cam, sizes.cols);
+    drawMist(this.houses, this.mist(), sizes.dot);
     this.lawn.draw(scene);
     this.air.draw(scene, this.quietPlaces);
     this.drawControls();
+  }
+
+  /** Someone scrolled so fast that the words are in place before he is. */
+  private mist(): Mist | undefined {
+    const { route, words, walker, sizes, scene, here } = this;
+    const scroll = Math.max(0, scrollY);
+    const { index, between } = where(route, scroll);
+    if (index === 0 || between > 0 || words[index].card || walker.jump) return undefined;
+    const top = wordsTop(route[index], sizes.vars.top, scroll) / sizes.dot;
+    const lines = words[index].lines.map(([left, up, right, down]): Line => [left, up + top, right, down + top]);
+    return mistOver(lines, (cam) => freeSky(here.street.skyline, sizes, cam), scene.cam, route[index].cam);
   }
 
   /** What stands on top of the town: his head in the bar, the choice at the start, and the bubbles. */

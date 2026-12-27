@@ -41,25 +41,32 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
   const clamp = (v: number, least: number, most: number) => Math.min(most, Math.max(least, v));
 
   const tall = width <= small * 1.05 || (width < 700 && small >= 520); // upright: phones and tablets
-  const flat = !tall && small < 520; // a phone held sideways
-  const low = flat && small < 345; // … with the browser's own bar still showing
-  const big = tall && width >= 700; // a tablet held upright
-  const little = tall ? small < 700 : small < 760;
 
-  // Upright, the width decides how big a dot is. Otherwise the whole height of the town has to fit in.
+  // How many screen pixels one dot is. Upright, the width decides. Otherwise the whole height of the town has to fit in.
+  const across = width * dpr;
+  const height = small * dpr;
+  let flat = false; // no room for words above or beside the houses, so they stand in a paper box
   let n: number;
   if (tall) {
-    const cols = (k: number) => (width * dpr) / k;
     n = Math.max(1, Math.floor(2 * dpr + 0.3));
-    while (cols(n) > 262) n++;
-    while (n > 1 && cols(n) < 176) n--;
-    while (n > 1 && (small * dpr) / n < 310 && cols(n - 1) <= 262) n--;
+    while (across / n > 262) n++;
+    while (n > 1 && across / n < 176) n--;
+    while (n > 1 && height / n < 310 && across / (n - 1) <= 262) n--;
   } else {
-    n = Math.max(1, Math.floor((small * dpr) / (flat ? 270 : 296)));
+    // Nobody recognises anything if one dot is one pixel. And no place of the town is drawn wider than 1300 dots.
+    const least = Math.max(height < 450 ? 1 : 2, Math.ceil(across / 1300));
+    n = Math.max(least, Math.floor(height / 296));
+    while (n > 2 && across / n < 405) n--;
+    flat = small < 520 || height / n < 296 || across / n < 405; // a phone held sideways, or a small window
+    if (flat) n = Math.max(least, Math.floor(height / (small < 520 ? 270 : 260)));
   }
   const dot = n / dpr;
   const cols = Math.ceil(width / dot);
   const rows = small / dot;
+
+  const low = flat && small < 345; // a phone held sideways, with the browser's own bar still showing
+  const big = tall && width >= 700; // a tablet held upright
+  const little = tall ? small < 700 : small < 760;
   // On low screens a part of the grass goes below the edge, so the words get more sky.
   const drop = tall
     ? clamp((400 - rows) / 55, 0, 1) * 14
@@ -77,7 +84,7 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
   } else if (flat) {
     top = low ? 57 : 62;
     h1 = low ? Math.min(42, width * 0.066) : Math.min(56, small * 0.15);
-    h2 = low ? 40 : 48;
+    h2 = Math.min(low ? 40 : 48, width * 0.07);
     text = low ? 13.5 : 15;
   } else {
     const k = clamp((small - 633) / 267, -0.4, 1.4);
@@ -118,6 +125,7 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
       slim: !tall && width >= 640 && width < 980,
       slimmer: !tall && width >= 640 && width < 780,
       nolist: !tall && width < 640,
+      noline: !tall && width < 410,
     },
     vars: {
       dot,

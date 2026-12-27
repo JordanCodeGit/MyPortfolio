@@ -167,6 +167,29 @@ test("the next paper card waits below the screen", () => {
   }
 });
 
+test("he's in the picture at every place, however narrow the window", () => {
+  const windows = [
+    [700, 520, 1], [720, 600, 1], [780, 560, 1], [640, 480, 2], [1024, 768, 2], [1100, 640, 1.25],
+    [360, 560, 3], [375, 667, 2], [320, 568, 2], [320, 256, 4], [568, 320, 2], [1280, 577, 1],
+  ];
+  for (const [width, small, dpr] of windows) {
+    const sizes = measure({ width, small, large: small, dpr, notch: 0 });
+    const places = buildRoute({
+      stops: world.views[sizes.layout].stops,
+      boards: world.streets[sizes.layout === "phone" ? "phone" : "wide"].boards,
+      heights: STOPS.map(() => 200),
+      sizes,
+      pace: "medium",
+      room: sizes.flat ? sizes.cols * 0.7 : 0,
+    });
+    for (const [i, { cam, x }] of places.entries()) {
+      if (i === 0) continue;
+      const where = `${width} x ${small}, ${STOPS[i]}: ${Math.round(x - cam)} of ${sizes.cols}`;
+      assert.ok(x - cam >= 24 && x - cam <= sizes.cols - 30, where);
+    }
+  }
+});
+
 test("a link that gets the focus is brought to where its words can be read", () => {
   const place = { from: 1000, to: 1300, over: 100, cam: 0, x: 0, menu: 0, hour: 0, way: 0 };
   const height = 400;

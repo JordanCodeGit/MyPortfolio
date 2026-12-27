@@ -75,6 +75,14 @@ html:not([data-walk]) .scene {
   object-fit: cover;
 }
 
+/* Words that are in place before he is. The houses he still passes are pale there, so none of them covers a line. */
+.misty {
+  --pale: rgb(0 0 0 / var(--thin));
+  mask-image:
+    linear-gradient(to right, var(--pale) var(--right), #000 calc(var(--right) + 26px)),
+    linear-gradient(var(--pale) var(--bottom), #000 calc(var(--bottom) + 14px));
+}
+
 /* The words rest in the sky while he stands still, and scroll away the normal way. */
 html[data-walk] {
   & .copy {

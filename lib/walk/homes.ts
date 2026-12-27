@@ -21,8 +21,8 @@ export function homesOn({ homes }: View, { tall, flat, dot, cols, rows }: Sizes,
   });
   // Where the dots are small, the button for the owl is wider than the owl.
   const least = Math.ceil(buttons / dot + Math.max(10 / dot, (APART / 2 + 4) / dot - 11));
-  if (flat) return row(Math.max(least, owy[0] - 4));
+  const usual = owy[0] - (flat ? 4 : 0);
   const elbow = cols - 0.42 * rows - 26 / dot; // of a portrait in full size at the right edge
-  const over = row(owy[0]).panda[0] + 31 - elbow;
-  return row(Math.max(least, owy[0] - Math.round(clamp(over, 0, owy[0]))));
+  const over = row(usual).panda[0] + 31 - elbow;
+  return row(Math.max(least, usual - Math.round(clamp(over, 0, usual))));
 }

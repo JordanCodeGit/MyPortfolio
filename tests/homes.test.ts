@@ -49,6 +49,16 @@ test("they wait right of the buttons, and a finger can hit the first one without
   }
 });
 
+test("in a small window they leave room for the portrait", () => {
+  for (const window of [screen(720, 600), screen(780, 560), screen(800, 600), screen(900, 700)]) {
+    const { sizes, boxes } = waiting(window, 230);
+    const portrait = 0.42 * window.small; // from his elbow to the edge of the window, if he's as big as he can be
+    const free = window.width - boxes[2].right * sizes.dot;
+    const close = boxes[0].left * sizes.dot < 230 + 30; // they can't get any closer to the buttons
+    assert.ok(free >= portrait || close, `${window.width}x${window.small}: ${free} of ${portrait}`);
+  }
+});
+
 test("on an upright phone they stay where the drawing has room for them", () => {
   const { homes, view } = waiting(screen(394, 674, 3.25), 240);
   assert.deepEqual(homes, view.homes);

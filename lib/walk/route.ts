@@ -42,6 +42,8 @@ const MENU = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.4, 6, 7, 8];
 /** The stops in front of a billboard, and how wide a billboard is. */
 const BOARD_STOPS = [4, 6, 8];
 const BOARD = 140 + 9;
+/** He never stands closer to the right edge of the window than this. */
+const EDGE = 30;
 /** From this row of the drawing on, the trees hide everything behind them. */
 export const HIDDEN = 215;
 
@@ -74,6 +76,7 @@ export function buildRoute({ stops, boards, heights, over = [], cards = [], size
     const board = BOARD_STOPS.indexOf(i);
     if (board >= 0) cam = Math.max(cam, boards[board][0] + BOARD - cols);
     if (i > 0 && room > 0) cam = Math.min(cam, x - room);
+    if (i > 0) cam = Math.max(cam, x + EDGE - cols);
 
     const place = { cam, x, menu: MENU[i], hour: STOP_HOURS[i], over: over[i] ?? 0 };
     const last = route.at(-1);

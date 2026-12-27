@@ -227,6 +227,7 @@ h1 {
 
 .last a {
   padding: 10px 0;
+  overflow-wrap: anywhere;
 }
 
 .row {
@@ -234,6 +235,10 @@ h1 {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 20px;
+
+  & .button {
+    white-space: normal;
+  }
 }
 
 .button {
@@ -550,6 +555,15 @@ h1 {
     top: 8px;
     visibility: visible;
   }
+}
+
+/* Someone enlarges the page a lot. */
+.noline .bar :is(.places, .head) {
+  display: none;
+}
+
+.noline .name {
+  margin-right: auto;
 }
 
 /* A phone held sideways. `low`: with the browser's own bar still showing. */
