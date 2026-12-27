@@ -1,4 +1,7 @@
 import { Bar } from "@/components/Bar";
+import { BigPicture } from "@/components/BigPicture";
+import { Panel } from "@/components/Panel";
+import { Pick } from "@/components/Pick";
 import { Shot } from "@/components/Shot";
 import { Stop } from "@/components/Stop";
 import { Walk } from "@/components/Walk";
@@ -40,11 +43,17 @@ export default function Home() {
         {labels.skip}
       </a>
       <Bar />
+      <Panel />
       <main id="text" tabIndex={-1}>
         <Stop
           id="start"
           photo={<img className="photo" {...me.photo} fetchPriority="high" />}
-          controls={<button className="face" type="button" aria-pressed="false" aria-label={labels.photo} />}
+          controls={
+            <>
+              <button className="face" type="button" aria-pressed="false" aria-label={labels.photo} />
+              <Pick />
+            </>
+          }
         >
           <h1>
             Junior <br />
@@ -69,7 +78,8 @@ export default function Home() {
           <h2>{about.title}</h2>
           <Lines lines={about.lines} />
           <p id="walking-with">
-            {about.walking} <b>{companions.panda.name}</b>, {companions.panda.who}.
+            {about.walking} <b>{companions.panda.name}</b>
+            {`, ${companions.panda.who}.`}
           </p>
         </Stop>
 
@@ -170,6 +180,7 @@ export default function Home() {
           <p className="place">{contact.place}</p>
         </Stop>
       </main>
+      <BigPicture />
       <script dangerouslySetInnerHTML={{ __html: placeScript }} />
       <Walk />
     </>

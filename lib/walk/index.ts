@@ -1,23 +1,32 @@
 import { Air } from "./air.ts";
+import { Bar } from "./bar.ts";
 import { Boards } from "./boards.ts";
 import { makeDiv } from "./canvas.ts";
+import type { Choices } from "./choices.ts";
+import { changeDaylight } from "./daylight.ts";
 import { Figures, type Homes } from "./figures.ts";
 import { Floats } from "./floats.ts";
 import { portraitFrame } from "./frame.ts";
-import { Lawn } from "./lawn.ts";
+import { homesOn } from "./homes.ts";
 import type { Jump } from "./jump.ts";
-import { css, EVENING, HOURS, split } from "./light.ts";
+import { Lawn } from "./lawn.ts";
+import { EVENING } from "./light.ts";
 import { goTo, linkedStop } from "./links.ts";
-import { clamp, mix } from "./math.ts";
+import { clamp } from "./math.ts";
+import { Panel, saysOf } from "./panel.ts";
+import { Pick } from "./pick.ts";
+import { openPictures } from "./pictures.ts";
 import { placeInText, rememberedPlace, rememberPlace, samePlace } from "./place.ts";
 import { Portrait } from "./portrait.ts";
 import { Pulse } from "./pulse.ts";
-import { buildRoute, hourAt, readable, spot, where, type Pace, type Route } from "./route.ts";
+import { buildRoute, hourAt, readable, ROUNDED, where, type Route } from "./route.ts";
 import type { Breeze, Scene } from "./scene.ts";
+import { sightsAlong } from "./sights.ts";
 import { applySizes, measure, readScreen, type Screen, type Sizes } from "./sizes.ts";
-import { Sky, skyColor, type Area } from "./sky.ts";
+import { Sky, type Area } from "./sky.ts";
 import { Sprites } from "./sprites.ts";
-import { Town, type Sight } from "./town.ts";
+import { Talk } from "./talk.ts";
+import { Town } from "./town.ts";
 import { CLOSE, Walker } from "./walker.ts";
 import { around, fitWords, linesInView, spaceWords, type Line, type Words } from "./words.ts";
 import { world, type View } from "./world.ts";
@@ -30,11 +39,10 @@ let started = false;
 
 /**
  * Draws the town around the words of the page. The page works without it, so it stays as it is for people who
- * save data, and whenever something goes wrong here.
+ * save data (class `plain`), and whenever something goes wrong here.
  */
 export async function startWalk() {
-  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  if (started || connection?.saveData) return;
+  if (started || document.documentElement.classList.contains("plain")) return;
   started = true;
   const walk = new Walk();
   if (process.env.NEXT_PUBLIC_WALK_TEST) Object.assign(window, { walk });
@@ -58,6 +66,7 @@ class Walk {
   private readonly people = makeDiv("group", this.front);
   private readonly near = makeScene("near");
   private readonly above = makeScene("above");
+  private readonly over = makeScene("over");
 
   private readonly sprites = new Sprites();
   private readonly sky = new Sky(this.behind, this.above);
@@ -66,6 +75,10 @@ class Walk {
   private readonly lawn = new Lawn(this.near);
   private readonly air = new Air(this.near);
   private readonly figures = new Figures(this.people, this.sprites);
+  private readonly bar = new Bar();
+  private readonly pick = new Pick();
+  private readonly talk = new Talk(this.over, () => this.ask());
+  private readonly panel = new Panel((choice) => this.changed(choice), this.closed.signal);
   /** One for upright screens and one for wide ones, and which of them is showing. */
   private readonly towns = new Map<string, { town: Town; boards: Boards }>();
   private here!: { town: Town; boards: Boards };
@@ -77,7 +90,6 @@ class Walk {
   private route: Route = [];
   private walker!: Walker;
   private scene!: Scene;
-  private pace: Pace = "medium";
   private readonly calm = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly pulse = new Pulse();
   private breeze: Breeze = { on: false, time: 0, next: false };
@@ -95,11 +107,13 @@ class Walk {
   private jump?: Jump;
 
   async open() {
+    this.figures.who = this.panel.choices.companion;
     await Promise.race([document.fonts.ready, wait(1500)]);
     await this.layout();
     history.scrollRestoration = "auto";
     if (scrollY < 20 && !location.hash && !this.still) this.portrait.greet(performance.now());
     const { signal } = this.closed;
+    openPictures(signal);
     addEventListener("scroll", this.ask, { passive: true, signal });
     addEventListener("resize", this.resized, { signal });
     this.calm.addEventListener("change", this.ask, { signal });
@@ -127,8 +141,9 @@ class Walk {
     clearTimeout(this.waiting);
     clearTimeout(this.pause);
     this.root.classList.remove("leap");
-    for (const scene of [this.behind, this.front, this.near, this.above]) scene.remove();
+    for (const scene of [this.behind, this.front, this.near, this.above, this.over]) scene.remove();
     delete this.root.dataset.walk;
+    this.root.classList.add("plain");
     this.root.classList.remove("night");
     for (const { section, copy } of this.words) {
       section.classList.remove("card");
@@ -136,6 +151,19 @@ class Walk {
       copy.removeAttribute("style");
     }
     if (index > 0) this.words[index].section.scrollIntoView({ behavior: "instant" });
+  }
+
+  /** Someone chose something in the panel or on the first screen. */
+  private changed(choice: keyof Choices) {
+    if (!this.on) return;
+    const { companion } = this.panel.choices;
+    if (choice === "pace") void this.layout();
+    if (choice === "companion") {
+      this.figures.pick(companion, this.scene.cam, performance.now());
+      this.talk.say(saysOf(companion));
+      this.panel.sound.cry(companion);
+    }
+    this.ask();
   }
 
   /** The address bar of a phone sliding away is no reason to move anything, so only real changes count. */
@@ -168,7 +196,7 @@ class Walk {
    * nobody walks.
    */
   private get still(): boolean {
-    return this.calm.matches || this.pulse.tired > 1;
+    return (this.calm.matches && !this.panel.choices.walking) || this.pulse.tired > 1;
   }
 
   /** Works out everything that depends on the size of the screen, and keeps the place someone is reading. */
@@ -186,7 +214,8 @@ class Walk {
     const view = world.views[sizes.layout];
     const name = sizes.layout === "phone" ? "phone" : "wide";
     const { boards: at, skyline } = world.streets[name];
-    const plan = { stops: view.stops, boards: at, sizes, pace: this.pace };
+    const { pace } = this.panel.choices;
+    const plan = { stops: view.stops, boards: at, sizes, pace };
 
     // First the pictures. The page stays as it is until they're there.
     const draft = buildRoute({ ...plan, heights: view.stops.map(() => 0) });
@@ -216,12 +245,15 @@ class Walk {
     this.floats.arrange(view, this.route, this.words, sizes);
     this.lawn.resize(sizes.cols);
     this.air.resize(sizes);
-    const homes = homesOn(view, sizes);
+    const buttons = [...document.querySelectorAll("#start .button")].map((e) => e.getBoundingClientRect().right);
+    const homes = homesOn(view, sizes, Math.max(...buttons));
     this.figures.arrange(world.streets[name], homes);
     this.placePortrait(view, homes);
+    this.bar.arrange();
+    this.talk.arrange(this.words, this.route, world.streets[name], (cam) => here.boards.inView({ sizes, cam, lift: 0 }), sizes);
     for (const known of this.towns.values()) known.town.show(known === here);
     scrollTo({ top: find(this.route, sizes.vars.top), behavior: "instant" });
-    this.walker = new Walker(this.route, this.pace, sizes);
+    this.walker = new Walker(this.route, pace, sizes);
     this.walker.put(scrollY);
     this.on = true;
     this.busy = false;
@@ -231,13 +263,14 @@ class Walk {
   private placePortrait({ stops: [[cam, x]] }: View, homes: Homes) {
     const { screen, sizes } = this;
     const { dot, vars } = sizes;
-    const [{ copy, lines }] = this.words;
+    const [{ copy, lines: inDots }] = this.words;
+    const lines = inDots.map(([left, up, right, down]): Line => [left * dot, up * dot + vars.top0, right * dot, down * dot + vars.top0]);
     const figure = (x - cam + 10) * dot;
     const frame = portraitFrame(
       {
         ...screen,
         sizes,
-        lines: lines.map(([left, up, right, down]) => [left * dot, up * dot + vars.top0, right * dot, down * dot + vars.top0]),
+        lines,
         reach: vars.top0 + copy.querySelector<HTMLElement>(".tight")!.offsetTop,
         animals: (homes.panda[0] - cam + 31) * dot,
         figure,
@@ -245,6 +278,8 @@ class Walk {
       Object.keys(world.faces).map(Number),
     );
     this.portrait.arrange(frame, sizes, figure);
+    // His elbow is a bit further to the right than the picture begins.
+    this.pick.arrange({ homes, cam, sizes, lines, end: frame.left + 0.17 * frame.width });
   }
 
   /**
@@ -337,7 +372,7 @@ class Walk {
 
   private blow(now: number) {
     const { on: was, time } = this.breeze;
-    const on = !this.still && this.pulse.tired === 0;
+    const on = this.panel.choices.wind && !this.still && this.pulse.tired === 0;
     const next = on !== was || (on && now - this.blown >= WINDY);
     const passed = on && was && next ? clamp((now - this.blown) / 1000, 0, 0.1) : 0;
     if (next) this.blown = now;
@@ -366,7 +401,7 @@ class Walk {
 
   private look(now: number): Scene {
     const hour = Math.round(hourAt(this.walker.at) * 48) / 48;
-    this.changeLight(hour);
+    if (hour !== this.scene?.hour) changeDaylight(hour);
     return { sizes: this.sizes, cam: this.walker.at.cam, hour, lift: this.walker.jump?.lift ?? 0, time: now / 1000, breeze: this.breeze };
   }
 
@@ -383,51 +418,27 @@ class Walk {
     here.boards.draw(scene.cam, sizes.cols);
     this.lawn.draw(scene);
     this.air.draw(scene, this.quietPlaces);
+    this.drawControls();
   }
 
-  /** What isn't a drawing changes with the day too: the colour of the words, and the browser's own bar on phones. */
-  private changeLight(hour: number) {
-    if (hour === this.scene?.hour) return;
-    this.root.classList.toggle("night", hour > EVENING);
-    const [index, next] = split(hour);
-    const [now, soon] = [index, index + 1].map((h) => skyColor(HOURS[h].sky, 0.03));
-    const bar = document.querySelector<HTMLMetaElement>("meta[name=theme-color]");
-    if (bar) bar.content = css(now.map((v, i) => mix(v, soon[i], next)));
+  /** What stands on top of the town: his head in the bar, the choice at the start, and the bubbles. */
+  private drawControls() {
+    const { walker, figures, scene, talk } = this;
+    const { at, jump, shrunk } = walker;
+    this.bar.draw(at.index + at.between, jump);
+    this.pick.draw(figures.who, shrunk < 0.2 && !jump, !talk.crying);
+    talk.draw(scene, this.restingStop(), figures.who, figures.pet);
   }
-}
 
-/**
- * Where the animals wait. On a phone held sideways right of the buttons, with room for a finger on each. In a narrow
- * window they move closer to the buttons, so the portrait fits next to them.
- */
-function homesOn({ homes }: View, { tall, flat, dot, cols, rows }: Sizes): Homes {
-  if (tall) return homes;
-  const buttons = [...document.querySelectorAll("#start .button")].map((e) => e.getBoundingClientRect().right);
-  const after = Math.max(...buttons) / dot;
-  if (!flat) {
-    const elbow = cols - 0.42 * rows - 26 / dot; // of a portrait in full size at the right edge
-    const [by, most] = [homes.panda[0] + 31 - elbow, homes.owy[0] - after - 10 / dot];
-    const closer = ([x, foot]: [number, number]): [number, number] => [x - Math.round(clamp(by, 0, most)), foot];
-    return { owy: closer(homes.owy), fluffy: closer(homes.fluffy), panda: closer(homes.panda) };
+  /** The stop where he has arrived and its words are in place, or -1. */
+  private restingStop(): number {
+    const { route, walker, still, leaving } = this;
+    const scroll = Math.max(0, scrollY);
+    const { index, between } = where(route, scroll);
+    const { from, over } = route[index];
+    const resting = between === 0 && !leaving && walker.arrived(still ? from : scroll) && scroll > from + over - ROUNDED;
+    return resting ? index : -1;
   }
-  const first = Math.max(homes.owy[0] - 4, Math.ceil(after + 14 / dot));
-  const apart = Math.max(33, Math.ceil(48 / dot));
-  return {
-    owy: [first, homes.owy[1]],
-    fluffy: [first - 4 + apart, homes.fluffy[1]],
-    panda: [first - 2 + 2 * apart, homes.panda[1]],
-  };
-}
-
-/** Everything that passes by on the way, so each picture is only coloured for the hours it's seen in. */
-function sightsAlong(route: Route, tall: boolean): Sight[] {
-  const sights: Sight[] = [];
-  const end = route.at(-1)!.way;
-  for (let way = 0; way <= end + 12; way += 12) {
-    const at = spot(route, Math.min(way, end), tall);
-    sights.push({ cam: at.cam, hour: hourAt(at) });
-  }
-  return sights;
 }
 
 /** The part of the screen where light words stand in the evening. */

@@ -75,6 +75,10 @@ const BESIDE: Record<Companion, { ahead: number; foot: number }> = {
   panda: { ahead: 24, foot: 249 },
 };
 const FOLLOWS = 36;
+/** A new companion comes running, and the one before leaves. Dots per second. */
+const HURRY = 150;
+/** The one that was picked hops for joy: so many milliseconds, so many dots high. */
+const HOP = { time: 520, high: 5 };
 /** In a jump the companion takes off so many seconds after him. */
 const LATER = 0.08;
 /** The legs while he walks: left, together, right, together. */
@@ -96,6 +100,13 @@ export class Figures {
   who: Companion = "panda";
   /** Where the companion is in the town, for its bubble and for a jump. */
   pet = { x: 0, foot: FOOT };
+  /** The one before, on its way out of the picture. */
+  former?: { who: Companion; x: number; foot: number };
+  /** So many dots the new one still has to run. */
+  private off = 0;
+  private picked = -Infinity;
+  /** The companion waits at the sign as long as the portrait is there. */
+  private atHome = true;
   /** The row his feet are on. */
   private foot = FOOT;
   private flight?: Flight;
@@ -104,6 +115,8 @@ export class Figures {
   private readonly owl: Figure;
   private readonly companion: Figure;
   private readonly jordan: Figure;
+  private readonly leaving: Figure;
+  private hopping = false;
   /** Where he lands and where the companion lands. */
   private readonly dust: Figure[];
   private dusty = false;
@@ -112,13 +125,15 @@ export class Figures {
   /** The companion falls behind a bit when he starts, and catches up when he stops. */
   private lag = 0;
   private lastX = NaN;
-  /** 0: standing, 1: both have found their place at the bench. */
+  /** 0: standing, 1: they have found their place at the bench. */
   private seated = 0;
+  private petSeated = 0;
 
   constructor(parent: HTMLElement, sprites: Sprites) {
     const figure = () => new Figure(parent, sprites);
     this.waiting = { owy: figure(), fluffy: figure(), panda: figure() };
     this.owl = figure();
+    this.leaving = figure();
     this.companion = figure();
     this.jordan = figure();
     this.dust = [figure(), figure()];
@@ -132,6 +147,17 @@ export class Figures {
     this.lag = 0;
   }
 
+  /** Someone picked a companion. `cam`: left edge of what's in view. */
+  pick(who: Companion, cam: number, now: number) {
+    if (who !== this.who && !this.atHome) {
+      this.former = { who: this.who, ...this.pet };
+      this.off = Math.min(0, cam - WIDTH - this.pet.x);
+      this.petSeated = 0;
+    }
+    this.who = who;
+    this.picked = now;
+  }
+
   /** `still`: nobody moves, for people who don't want movement. */
   draw(scene: Scene, him: Walker, dt: number, now: number, still: boolean) {
     const { x, index, between } = him.at;
@@ -142,9 +168,14 @@ export class Figures {
 
     const atEnd = him.at.b === him.at.a && him.shrunk === 1;
     const sits = atEnd && (still || him.quiet(now) > 350);
-    this.seated = still ? (sits ? 1 : 0) : clamp(this.seated + (sits ? dt * 2 : -dt * 3.5), 0, 1);
+    const sit = (seated: number, may: boolean) => (still ? +may : clamp(seated + (may ? dt * 2 : -dt * 3.5), 0, 1));
+    this.seated = sit(this.seated, sits);
+    this.off = still || him.jump ? 0 : Math.min(0, this.off + HURRY * dt);
+    this.petSeated = sit(this.petSeated, sits && this.off === 0);
+    this.hopping = !still && now - this.picked < HOP.time;
 
     this.drawWaiting(scene, still);
+    this.drawFormer(scene, dt, now, still || him.jump !== undefined);
     this.drawDust(scene, him, still ? Infinity : now - him.landed);
     if (him.jump) return this.drawFlight(scene, him, him.jump, now);
     this.drawJordan(scene, him, now, still);
@@ -153,7 +184,9 @@ export class Figures {
 
   /** Someone is still on the way to their place. */
   get busy(): boolean {
-    return this.dusty || this.lag !== 0 || (this.seated > 0 && this.seated < 1);
+    const between = (seated: number) => seated > 0 && seated < 1;
+    const comes = this.off < 0 || this.former !== undefined || this.hopping;
+    return comes || this.dusty || this.lag !== 0 || between(this.seated) || between(this.petSeated);
   }
 
   private put(scene: Scene, figure: Figure, name: string, x: number, foot: number, face: Face = 1, white = 0) {
@@ -176,6 +209,20 @@ export class Figures {
     const [x, foot] = this.street.owl;
     const hops = !still && time % 6.3 < 0.16;
     this.put(scene, this.owl, hops ? "owy1" : `owy${eyes(4)}`, x, hops ? foot - 2 : foot);
+  }
+
+  /** The companion from before walks off to the left. */
+  private drawFormer(scene: Scene, dt: number, now: number, gone: boolean) {
+    const { former, leaving } = this;
+    if (!former || gone || former.x < scene.cam - WIDTH) {
+      this.former = undefined;
+      return leaving.hide();
+    }
+    former.x -= HURRY * dt;
+    const ground = FOOT + 1 - heightAt(this.street.ground, former.x + 16);
+    former.foot += clamp(ground - former.foot, -160 * dt, 160 * dt);
+    const step = Math.floor(now / 90) % 2;
+    this.put(scene, leaving, former.who + step, former.x, former.foot - step, -1);
   }
 
   /** Only the stage is higher than the street. */
@@ -246,13 +293,14 @@ export class Figures {
   }
 
   private drawCompanion(scene: Scene, him: Walker, now: number, still: boolean, atPlace: boolean) {
-    const { who, companion, seated } = this;
+    const { who, companion, petSeated: seated, off } = this;
     const { at, shrunk, way, steps, face } = him;
     const eyes = !still && blinks(scene.time, 0) ? "b" : "";
 
     // It gets up while the portrait shrinks, and then it follows him.
-    const place = this.beside(shrunk, way, at.x + this.lag);
+    const place = this.beside(shrunk, way, at.x + this.lag + off);
     let { x, foot } = place;
+    this.atHome = place.near === 0;
 
     if (seated > 0) {
       const { ahead, foot: seat } = BESIDE[who];
@@ -266,10 +314,14 @@ export class Figures {
 
     this.pet = { x, foot };
     const walking = him.walking(now);
-    const hurries = place.near > 0 && place.near < 1;
+    const hurries = off < 0 || (place.near > 0 && place.near < 1);
     if (!still && (walking || hurries || Math.abs(this.lag) > 1.2)) {
       const step = Math.floor(hurries && !walking ? now / 90 : steps + 0.5) % 2;
-      return this.put(scene, companion, who + step, x, foot - step, walking && way > 1 ? face : 1);
+      return this.put(scene, companion, who + step, x, foot - step, walking && way > 1 && off === 0 ? face : 1);
+    }
+    if (this.hopping) {
+      const p = (now - this.picked) / HOP.time;
+      return this.put(scene, companion, `${who}0`, x, foot - Math.round(HOP.high * 4 * p * (1 - p)));
     }
     if (atPlace && (still || him.quiet(now) > 1100)) {
       const rest = RESTS[who];

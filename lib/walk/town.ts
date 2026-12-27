@@ -3,6 +3,7 @@ import type { Hours } from "./hours.ts";
 import { idle } from "./idle.ts";
 import { grade, HOURS, lightLanterns, type Depth } from "./light.ts";
 import type { Scene } from "./scene.ts";
+import type { Sight } from "./sights.ts";
 import { Strip } from "./strip.ts";
 import { world, type RowName, type Street } from "./world.ts";
 
@@ -16,9 +17,6 @@ const ROWS: { name: RowName; depth: Depth; speed: number; sink: number }[] = [
   { name: "road", depth: "street", speed: speeds.road, sink: 1 },
   { name: "audience", depth: "street", speed: speeds.grass, sink: 1.12 },
 ];
-
-/** A view on the way: where it starts, and what time it is there. */
-export type Sight = { cam: number; hour: number };
 
 type Job = { row: RowName; file: string; first: number; last: number; away: number };
 

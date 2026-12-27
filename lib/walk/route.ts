@@ -93,12 +93,15 @@ export function buildRoute({ stops, boards, heights, over = [], cards = [], size
   return route;
 }
 
+/** Browsers round where a page is scrolled to. So a pixel before a stop is still the stop. */
+export const ROUNDED = 1.5;
+
 /** Where the page stands: at a place (`inside` runs from 0 to 1 while its words rest) or `between` it and the next. */
 export function where(route: Route, scroll: number): { index: number; between: number; inside: number } {
   const next = route.findIndex(({ to }) => scroll <= to);
   if (next < 0) return { index: route.length - 1, between: 0, inside: 1 };
   const { from, to } = route[next];
-  if (scroll >= from || next === 0) {
+  if (scroll > from - ROUNDED || next === 0) {
     return { index: next, between: 0, inside: clamp((scroll - from) / (to - from), 0, 1) };
   }
   const before = route[next - 1];

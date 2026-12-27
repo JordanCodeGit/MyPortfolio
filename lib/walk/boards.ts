@@ -1,4 +1,4 @@
-import { sizeInDots } from "./canvas.ts";
+import { makeDiv, sizeInDots } from "./canvas.ts";
 import type { Scene } from "./scene.ts";
 import type { Line } from "./words.ts";
 import type { Box, Street } from "./world.ts";
@@ -7,9 +7,12 @@ import type { Box, Street } from "./world.ts";
 const STOPS = ["hiowy-app", "uemkasolve-app", "logicheck-app", "stage"];
 const BOARD = [140, 78];
 
+/** The sign in the corner of a picture that can be opened. */
+const SIGN = 13;
+
 type Board = { box: Box; image: HTMLImageElement; source: string };
 
-/** Copies of the pictures in the text, hanging in the town. */
+/** Copies of the pictures in the text, hanging in the town. A click on one presses the link in the text. */
 export class Boards {
   private readonly boards: Board[];
 
@@ -24,6 +27,14 @@ export class Boards {
       image.className = "board";
       sizeInDots(image, width, height, x, y);
       road.append(image);
+      const link = original.closest("a");
+      if (link) {
+        image.classList.add("opens");
+        image.addEventListener("click", () => link.click());
+        const sign = makeDiv("corner", road);
+        sign.append(link.querySelector("svg")!.cloneNode(true));
+        sizeInDots(sign, SIGN, SIGN, x + width - SIGN, y + height - SIGN);
+      }
       return [{ box: boxes[i], image, source: original.src }];
     });
   }
@@ -35,8 +46,8 @@ export class Boards {
     }
   }
 
-  /** Where the pictures are on the screen right now, in dots. */
-  inView({ sizes: { cols, down }, cam, lift }: Scene): Line[] {
+  /** Where the pictures are on the screen, in dots. */
+  inView({ sizes: { cols, down }, cam, lift }: Pick<Scene, "sizes" | "cam" | "lift">): Line[] {
     return this.boards.flatMap(({ box: [x, y, width, height] }) => {
       const [left, top] = [x - Math.round(cam), y + down + lift];
       return left < cols && left + width > 0 ? [[left, top, left + width, top + height] as Line] : [];

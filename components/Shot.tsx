@@ -1,3 +1,4 @@
+import { Corners } from "@/components/Sign";
 import { labels, type Picture } from "@/lib/content";
 
 type Props = {
@@ -17,7 +18,9 @@ export function Shot({ picture, full }: Props) {
       {full ? (
         <a href={full.src} data-full={`${full.width} ${full.height}`}>
           {image}
-          <span>{labels.open}</span>
+          <span>
+            <Corners /> {labels.open}
+          </span>
         </a>
       ) : (
         image

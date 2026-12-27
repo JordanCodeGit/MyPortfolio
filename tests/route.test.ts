@@ -8,6 +8,7 @@ import {
   type Pace,
   PACES,
   readable,
+  ROUNDED,
   type Route,
   scrollOf,
   spot,
@@ -66,7 +67,7 @@ test("where and scrollOf undo each other", () => {
   const places = route("phone");
   for (let y = 0; y <= places.at(-1)!.to; y += 13) {
     const { index, between, inside } = where(places, y);
-    assert.ok(Math.abs(scrollOf(places, index, between, inside) - y) < 0.001, `${y}`);
+    assert.ok(Math.abs(scrollOf(places, index, between, inside) - y) <= ROUNDED, `${y}`);
   }
 });
 

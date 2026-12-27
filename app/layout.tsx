@@ -4,6 +4,7 @@ import { education, me, site } from "@/lib/content";
 import { sizesScript } from "@/lib/walk/sizes";
 import "./globals.css";
 import "./town.css";
+import "./controls.css";
 
 const jersey = localFont({
   src: "./fonts/jersey-15.woff2",

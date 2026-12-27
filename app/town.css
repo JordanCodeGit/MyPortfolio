@@ -101,11 +101,16 @@ html[data-walk] {
 
   & .stop.card {
     z-index: 4;
+    pointer-events: none; /* only the words themselves cover the town */
+  }
+
+  & .stop.card .copy {
+    pointer-events: auto;
   }
 }
 
 /* A link to another place was pressed. They're back when he lands there. */
-html[data-walk].leap .copy {
+html[data-walk].leap .stop .copy {
   opacity: 0;
   pointer-events: none;
 }

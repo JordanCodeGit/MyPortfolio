@@ -1,4 +1,6 @@
-import { labels, me, menu } from "@/lib/content";
+import { Note } from "@/components/Sign";
+import { Sprite } from "@/components/Sprite";
+import { companions, labels, me, menu, type Companion } from "@/lib/content";
 
 /** The bar at the top: name, places, CV, sound and companion. The dotted line shows how far he has walked. */
 export function Bar() {
@@ -21,6 +23,19 @@ export function Bar() {
         <span className="long">{labels.viewCv.slice(0, -labels.cv.length)}</span>
         {labels.cv}
       </a>
+      <button className="square on-paper" id="note" type="button" aria-pressed="false" aria-label={labels.sound} title={labels.sound}>
+        <Note />
+      </button>
+      <button className="square on-paper" id="companion" type="button" popoverTarget="panel" aria-label={labels.settings}>
+        {(Object.keys(companions) as Companion[]).map((who) => (
+          <span key={who} data-face={who} hidden={who !== "panda"}>
+            <Sprite name={`icon-${who}`} />
+          </span>
+        ))}
+      </button>
+      <span className="head" aria-hidden="true">
+        <Sprite name="head" />
+      </span>
     </nav>
   );
 }

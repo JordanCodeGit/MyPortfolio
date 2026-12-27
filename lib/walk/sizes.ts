@@ -120,6 +120,7 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
     },
     vars: {
       dot,
+      pixel: 1 / dpr,
       top,
       top0: tall || flat ? top : top - 13,
       side: Math.max(side, notch > 0 ? notch + 8 : 0),
@@ -156,5 +157,11 @@ export function applySizes({ classes, vars }: Pick<Sizes, "classes" | "vars">) {
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(`--${name}`, `${value}px`);
 }
 
-/** The three steps as a script for the page itself. */
-export const sizesScript = `(${applySizes})((${measure})((${readScreen})()))`;
+/** People who save data get the page without the town. */
+function respectDataSaving() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (connection?.saveData) document.documentElement.classList.add("plain");
+}
+
+/** All of it as a script for the page itself. */
+export const sizesScript = `(${applySizes})((${measure})((${readScreen})()));(${respectDataSaving})()`;

@@ -13,6 +13,7 @@
 /* Sizes. lib/walk/sizes.ts replaces them before the first paint; these are for a page without scripts. */
 :root {
   --dot: 2px; /* one dot of the drawing */
+  --pixel: 1px; /* one pixel of the screen */
   --top: 104px; /* where the words rest, under the bar */
   --top0: 104px; /* the same on the first screen */
   --side: clamp(20px, 5vw, 96px);
@@ -72,14 +73,16 @@ button {
   cursor: pointer;
 }
 
+/* Two rings, a dark and a light one, so one of them stands out on every background. */
 :focus-visible {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid #13283a;
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--color-paper);
+  box-shadow: 0 0 0 3px #fffdf6;
 }
 
 html.night :focus-visible,
 html:not([data-walk]) .evening :focus-visible {
+  outline-color: #fff7e6;
   box-shadow: 0 0 0 3px #13283a;
 }
 
@@ -504,14 +507,33 @@ h1 {
   font-size: 12px;
 }
 
-.nolist {
-  & .places {
-    position: absolute;
-    visibility: hidden;
+/* No room for the words. The dotted line stays and shows how far he has come. */
+.nolist .places {
+  flex: 1;
+  margin: 0 12px;
+  padding: 0;
+  visibility: hidden;
+
+  & li {
+    flex: 1;
+    height: 24px;
+    padding: 0;
   }
 
-  & .name {
-    margin-right: auto;
+  & a {
+    display: none;
+  }
+
+  &::before {
+    left: calc(100% / 12);
+    right: calc(100% / 12);
+    top: 11px;
+    visibility: visible;
+  }
+
+  & li::after {
+    top: 8px;
+    visibility: visible;
   }
 }
 
@@ -601,6 +623,7 @@ h1 {
 /* A tablet held upright. */
 .big {
   & .places {
+    top: 63px;
     font-size: 15px;
   }
 
@@ -787,13 +810,17 @@ html[data-walk] :is(.said, .shot) {
   white-space: nowrap;
 }
 
+/* Someone reaches the link to a picture with the keyboard. It shows below the words and in front of the town. */
 html[data-walk] .shot:focus-within {
-  position: static;
   width: auto;
   height: auto;
   margin-top: 16px;
   overflow: visible;
   clip-path: none;
+}
+
+html[data-walk] .stop:has(.shot:focus-within) {
+  z-index: 4;
 }
 
 html[data-walk] .shot:focus-within img {
@@ -805,7 +832,8 @@ html[data-walk] .shot:focus-within img {
 
 html[data-walk] .shot:focus-within a {
   display: inline-block;
-  padding: 10px 14px;
+  padding: 12px 14px;
+  line-height: 22px;
   background: var(--color-paper);
   color: #13283a;
   font-weight: 700;
@@ -838,6 +866,10 @@ html[data-walk] .shot:focus-within a {
 
 @media print {
   .bar,
+  .scene,
+  .panel,
+  .face,
+  .pick,
   .skip,
   .row,
   .shot,

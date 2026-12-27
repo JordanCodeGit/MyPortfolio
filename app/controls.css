@@ -1,0 +1,497 @@
+/*
+ * What visitors can press besides the links, and boxes with words on top of the town: the two buttons in the bar, the
+ * panel, the choice on the first screen, speech bubbles and the big pictures.
+ */
+
+/* ----------------------------------------------------------- small drawings */
+
+/* One dot of a drawing is a whole number of screen pixels, as close to --zoom as possible. */
+.sprite {
+  --zoom: 1.7px;
+  --bit: var(--zoom);
+  width: calc(var(--wide) * var(--bit));
+  max-width: none;
+  height: auto;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+@supports (width: round(1px, 1px)) {
+  .sprite {
+    --bit: round(var(--zoom), var(--pixel));
+  }
+}
+
+/* A box with stepped corners, as in an old game. */
+.box {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow:
+    0 calc(var(--dot) * -1) var(--color-ink),
+    0 var(--dot) var(--color-ink),
+    calc(var(--dot) * -1) 0 var(--color-ink),
+    var(--dot) 0 var(--color-ink);
+}
+
+.broad:not(.flat) .box {
+  font-size: 19px;
+}
+
+.broad.small:not(.flat) .box {
+  font-size: 17px;
+}
+
+.big .box {
+  font-size: 18px;
+}
+
+.flat .box {
+  font-size: 14px;
+}
+
+/* ------------------------------------------------------------------ the bar */
+
+.square {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  overflow: clip;
+  border: 2px solid var(--color-ink);
+
+  /* In the middle. What's too high shows its upper part, so an owl keeps its face. */
+  & > * {
+    flex: none;
+    margin-block: auto;
+  }
+}
+
+.broad:not(.flat) .square {
+  width: 46px;
+  height: 46px;
+}
+
+/* Both only work together with the town. While it loads, their place stays free, so nothing jumps. */
+html:not([data-walk]) .bar .square {
+  visibility: hidden;
+}
+
+html:not(.tall, .broad) .bar .square,
+.plain .bar .square,
+:is(.tiny, .slimmer, .nolist) #note {
+  display: none;
+}
+
+/* Very old browsers don't have the panel. The rest works there too. */
+@supports not selector(:popover-open) {
+  #companion {
+    display: none;
+  }
+}
+
+#note[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+
+  & .slash {
+    display: none;
+  }
+}
+
+/* His head on the dotted line. */
+.head {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+
+  & .sprite {
+    --zoom: 1px;
+  }
+
+  .broad:not(.flat) & .sprite {
+    --zoom: 1.4px;
+  }
+
+  html:not([data-walk]) & {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- the panel */
+
+.panel {
+  position: fixed;
+  inset: 104px var(--side) auto auto;
+  display: none;
+  width: 276px;
+  max-height: calc(100vh - 116px);
+  max-height: calc(100svh - 116px);
+  margin: 0;
+  padding: 14px 10px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  line-height: 1.3;
+
+  &:popover-open {
+    display: block;
+  }
+
+  & p {
+    padding: 0 8px 6px;
+  }
+
+  & button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+}
+
+.animal {
+  gap: 12px;
+  min-height: 60px;
+  padding: 4px 8px 4px 20px;
+  font-weight: 500;
+
+  & b {
+    display: block;
+    font-weight: 700;
+  }
+
+  & .picture {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 66px;
+  }
+
+  & .sprite {
+    --zoom: 1.9px;
+  }
+
+  /* a small arrow at the one who walks along */
+  &[aria-pressed="true"]::before {
+    position: absolute;
+    left: 5px;
+    width: 8px;
+    height: 16px;
+    background: var(--color-ink);
+    clip-path: polygon(0 0, 25% 0, 25% 12.5%, 50% 12.5%, 50% 25%, 75% 25%, 75% 37.5%, 100% 37.5%, 100% 62.5%, 75% 62.5%, 75% 75%, 50% 75%, 50% 87.5%, 25% 87.5%, 25% 100%, 0 100%);
+    content: "";
+  }
+}
+
+.pace {
+  margin-top: 6px;
+  padding: 8px 8px 10px;
+  border-top: 2px solid var(--color-ink);
+
+  & p {
+    padding: 0 0 6px;
+  }
+
+  & div {
+    display: flex;
+    border: 2px solid var(--color-ink);
+  }
+
+  & button {
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  & [aria-pressed="true"] {
+    background: var(--color-ink);
+    color: var(--color-cream);
+  }
+}
+
+.switch {
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 6px 8px;
+  border-top: 2px solid var(--color-ink);
+
+  & > span {
+    padding: 3px 13px;
+    border: 2px solid var(--color-ink);
+  }
+
+  &[aria-checked="true"] > span {
+    background: var(--color-ink);
+    color: var(--color-cream);
+  }
+
+  &[aria-checked="true"] .off,
+  &[aria-checked="false"] .on {
+    display: none;
+  }
+}
+
+/* Only for people whose device asks for less movement. */
+#walking {
+  @media not (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+.broad:not(.flat) .panel {
+  width: 320px;
+  font-size: 17px;
+}
+
+.flat .panel {
+  top: 60px;
+  width: 540px;
+  max-height: calc(100vh - 70px);
+  max-height: calc(100svh - 70px);
+  padding: 10px 10px 6px;
+
+  &:popover-open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+  }
+
+  & .animal {
+    min-height: 50px;
+  }
+
+  & .pace {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  & .switch {
+    min-height: 46px;
+  }
+}
+
+@media (hover: hover) {
+  .square:not([aria-pressed="true"]):hover,
+  .animal:hover,
+  .switch:hover,
+  .pace button:not([aria-pressed="true"]):hover {
+    background: #e9f3f2;
+  }
+}
+
+/* ------------------------------------------------- choosing on the first screen */
+
+.pick {
+  position: relative;
+  z-index: 4;
+  transition: opacity 0.15s;
+
+  & > * {
+    position: fixed;
+  }
+
+  html:not([data-walk]) & {
+    display: none;
+  }
+
+  /* He has left. With the keyboard they can still be reached, and then the page goes back to the top. */
+  &.off {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  & button {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  & button span {
+    margin-bottom: 3px;
+    padding: 1px 6px;
+    background: var(--color-paper);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 19px;
+  }
+
+  & [aria-pressed="true"] span {
+    background: var(--color-ink);
+    color: var(--color-cream);
+  }
+}
+
+.question {
+  padding: 8px 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+
+  /* no room for one long line */
+  &.two {
+    width: 8.6em;
+    white-space: normal;
+  }
+
+  .broad:not(.flat) & {
+    padding: 11px 16px;
+  }
+
+  .short & {
+    padding: 5px 9px;
+    font-size: 14px;
+  }
+
+  .flat & {
+    padding: 6px 10px;
+    line-height: 1.25;
+  }
+}
+
+.arrow .sprite {
+  --bit: var(--dot);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nod 1.1s steps(2) infinite;
+  }
+}
+
+@keyframes nod {
+  50% {
+    transform: translateY(calc(var(--dot) * -1));
+  }
+}
+
+/* --------------------------------------------------------------- the bubbles */
+
+.over {
+  z-index: 4;
+}
+
+.bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  padding: 11px 14px;
+  text-wrap: balance;
+  visibility: hidden;
+
+  &.on {
+    visibility: visible;
+    animation: appear 0.12s steps(2);
+  }
+
+  /* The tip: dark steps, and the paper of the bubble inside them. */
+  &::before,
+  &::after {
+    position: absolute;
+    left: calc(var(--tail) - var(--dot));
+    top: 100%;
+    content: "";
+  }
+
+  &::before {
+    width: calc(var(--dot) * 5);
+    height: var(--reach);
+    background: var(--color-ink);
+    clip-path: polygon(0 0, 100% 0, 100% 25%, 80% 25%, 80% 50%, 60% 50%, 60% 75%, 40% 75%, 40% 100%, 0 100%);
+  }
+
+  &::after {
+    width: calc(var(--dot) * 3);
+    height: calc(var(--reach) - var(--dot) * 2);
+    margin-left: var(--dot);
+    background: var(--color-paper);
+    clip-path: polygon(0 0, 100% 0, 100% 34%, 67% 34%, 67% 67%, 34% 67%, 34% 100%, 0 100%);
+  }
+}
+
+.broad:not(.flat) .bubble {
+  padding: 13px 18px;
+}
+
+.cry.bubble {
+  padding: 5px 10px;
+  white-space: nowrap;
+
+  &.on {
+    animation: none;
+  }
+}
+
+@keyframes appear {
+  0% {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------- big pictures */
+
+.board.opens {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* The sign in its corner. */
+.corner {
+  position: absolute;
+  z-index: 5;
+  padding: calc(var(--dot) * 2);
+  background: #13283a;
+  color: #fdf8ea;
+
+  & svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .opens:hover + & {
+    background: #fdf8ea;
+    color: #13283a;
+  }
+}
+
+.shot svg {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+.full:where(dialog) {
+  inset: 58px 0 10px;
+  width: fit-content;
+  max-width: none;
+  height: fit-content;
+  max-height: none;
+  margin: auto;
+  overflow: visible;
+  background: none;
+
+  &::backdrop {
+    background: rgb(13 22 36 / 0.88);
+  }
+
+  & img {
+    width: auto;
+    max-width: calc(100vw - 24px);
+    height: auto;
+    max-height: calc(100vh - 70px);
+    max-height: calc(100svh - 70px);
+  }
+
+  /* above the picture, so it doesn't cover anything */
+  & .square {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+  }
+
+  & :focus-visible {
+    outline-color: var(--color-paper);
+    box-shadow: 0 0 0 3px #13283a;
+  }
+}
