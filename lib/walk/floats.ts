@@ -79,7 +79,7 @@ export class Floats {
     });
     const [kite, birds, ...free] = findFreeSpots(
       [
-        { stop: KITE, x: view.kite[0], y: view.kite[1] - higher, half: 12, above: 12, below: 26, speed: speeds.kite, whole: true },
+        { stop: KITE, x: view.kite[0], y: view.kite[1] - higher, half: 12, above: 12, below: 26, speed: speeds.kite, whole: true, string: 34 },
         { stop: BIRDS, x: view.birds[0], y: view.birds[1] - higher, half: 38, above: 10, below: 24, speed: speeds.birds },
         ...clouds,
       ],

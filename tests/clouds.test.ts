@@ -46,3 +46,14 @@ test("the moon is never cut off by the edge of the screen", () => {
   assert.ok(spot.x + 12.5 <= 200 && spot.x - 12.5 >= 0, `${spot.x}`);
   assert.ok(spot.y - 16 > 162 || spot.y + 16 < 140, `${spot.y}`);
 });
+
+test("the string of the kite doesn't run behind words", () => {
+  const kite: Floating = { stop: 0, x: 160, y: 60, half: 12, above: 12, below: 26, speed: 0.7, whole: true, string: 34 };
+  // Beside the title there's room for the kite, but its string would cross the lines below.
+  const title = [11, 50, 140, 75];
+  const lines = [11, 85, 165, 110];
+  const [spot] = findFreeSpots([kite], [view(0, [title, lines])], room);
+  assert.ok(spot, "there's room below the words");
+  assert.ok(spot.y - 12 > 110, `${spot.y}`);
+  assert.deepEqual(findFreeSpots([kite], [view(0, [title, [11, 85, 165, 230]])], room), [undefined]);
+});

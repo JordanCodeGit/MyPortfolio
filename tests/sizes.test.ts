@@ -84,3 +84,10 @@ test("a low window gives a part of the grass to the sky, but never the street", 
   const { down, dot, vars } = measure({ width: 1280, small: 593, large: 593, dpr: 1.5, notch: 0 });
   assert.ok((down + 190) * dot - vars.top >= 298, `${(down + 190) * dot - vars.top} px for the words`);
 });
+
+test("the sky behind the bar ends above the words", () => {
+  for (const [w, h, dpr] of [...phones, ...sideways, ...tablets, ...windows]) {
+    const { top, strip } = at(w, h, dpr).vars;
+    assert.ok(strip <= top - 2, `${w} x ${h}: ${strip}, words at ${top}`);
+  }
+});

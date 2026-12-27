@@ -89,7 +89,7 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
 
   const snug = !tall && width >= 980 && width < 1130;
   const side = tall ? (big ? 40 : 20) : flat ? 24 : snug ? 36 : 60;
-  const strip = Math.ceil((tall ? 104 : flat ? 58 : Math.min(104, top - 8)) / dot);
+  const strip = Math.ceil(Math.min(104, top - (flat ? 4 : tall ? 6 : 8)) / dot);
 
   return {
     layout: tall ? "phone" : cols < 590 ? "laptop" : "wide",
