@@ -74,3 +74,13 @@ test("measure needs nothing from outside, because the page runs it as text befor
   const screen = { width: 1366, small: 633, large: 633, dpr: 1, notch: 0 };
   assert.deepEqual(copy(screen), measure(screen));
 });
+
+test("a low window gives a part of the grass to the sky, but never the street", () => {
+  const street = 270; // the last row of the drawing he walks on
+  for (const [width, small, dpr] of [[1280, 593, 1.5], [1280, 665, 1], [1366, 633, 1], [1679, 951, 1.5], [390, 580, 3]]) {
+    const { down, rows } = measure({ width, small, large: small, dpr, notch: 0 });
+    assert.ok(down + street <= rows - 14, `${width}x${small}: the street ends at ${down + street} of ${rows}`);
+  }
+  const { down, dot, vars } = measure({ width: 1280, small: 593, large: 593, dpr: 1.5, notch: 0 });
+  assert.ok((down + 190) * dot - vars.top >= 298, `${(down + 190) * dot - vars.top} px for the words`);
+});

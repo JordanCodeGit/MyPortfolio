@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOPS } from "../lib/content.ts";
-import { aim, buildRoute, hourAt, PACES, scrollOf, spot, where, type Pace, type Route } from "../lib/walk/route.ts";
+import {
+  aim,
+  buildRoute,
+  hourAt,
+  PACES,
+  scrollOf,
+  spot,
+  where,
+  wordsTop,
+  type Pace,
+  type Route,
+} from "../lib/walk/route.ts";
 import { measure } from "../lib/walk/sizes.ts";
 import world from "../lib/walk/world.json" with { type: "json" };
 
@@ -17,10 +28,10 @@ const screens = {
 type Device = keyof typeof screens;
 const devices = Object.keys(screens) as Device[];
 
-function route(device: Device, pace: Pace = "medium"): Route {
+function route(device: Device, pace: Pace = "medium", over?: number[]): Route {
   const { sizes } = screens[device];
   const { boards } = world.streets[sizes.layout === "phone" ? "phone" : "wide"];
-  return buildRoute({ stops: world.views[sizes.layout].stops, boards, heights: heights[device], sizes, pace });
+  return buildRoute({ stops: world.views[sizes.layout].stops, boards, heights: heights[device], over, sizes, pace });
 }
 
 test("every stop has a place on the route", () => {
@@ -79,6 +90,21 @@ test("words have left before the next ones come", () => {
   }
 });
 
+test("a list that is too long for the sky comes up line by line while he stands still", () => {
+  const awards = STOPS.indexOf("awards");
+  const usual = route("phone")[awards];
+  const place = route("phone", "medium", STOPS.map((_, i) => (i === awards ? 120 : 0)))[awards];
+  assert.equal(place.over, 120);
+  assert.equal(place.to - place.from, usual.to - usual.from + 120);
+  // First the top of the list rests at 104, then it moves up, and its last lines rest.
+  assert.equal(wordsTop(place, 104, place.from - 50), 154);
+  assert.equal(wordsTop(place, 104, place.from), 104);
+  assert.equal(wordsTop(place, 104, place.from + 70), 34);
+  assert.equal(wordsTop(place, 104, place.from + 120), -16);
+  assert.equal(wordsTop(place, 104, place.to), -16);
+  assert.equal(wordsTop(place, 104, place.to + 30), -46);
+});
+
 test("he is at the right place when he has walked that far", () => {
   const places = route("laptop");
   for (const [i, { way, cam, x }] of places.entries()) {
@@ -107,4 +133,34 @@ test("the day goes from morning to night", () => {
     before = hour;
   }
   assert.equal(before, 4);
+});
+
+test("the next words wait behind the trees until he walks on", () => {
+  for (const device of devices) {
+    const { sizes } = screens[device];
+    for (const pace of Object.keys(PACES) as Pace[]) {
+      const places = route(device, pace);
+      for (const [i, place] of places.entries()) {
+        if (i === 0) continue;
+        const top = wordsTop(place, sizes.vars.top, places[i - 1].to);
+        const row = top / sizes.dot - sizes.down;
+        assert.ok(row >= 215, `${device}, ${pace}, ${STOPS[i]}: row ${row}`);
+      }
+    }
+  }
+});
+
+test("the next paper card waits below the screen", () => {
+  const sizes = measure({ width: 844, small: 390, large: 390, dpr: 3, notch: 47 });
+  const places = buildRoute({
+    stops: world.views[sizes.layout].stops,
+    boards: world.streets.wide.boards,
+    heights: STOPS.map(() => 180),
+    cards: STOPS.map((_, i) => i > 0),
+    sizes,
+    pace: "fast",
+  });
+  for (const [i, place] of places.entries()) {
+    if (i > 0) assert.ok(wordsTop(place, sizes.vars.top, places[i - 1].to) >= 390, STOPS[i]);
+  }
 });

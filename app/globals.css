@@ -2,7 +2,7 @@
 
 @theme {
   --color-ink: #13283a;
-  --color-soft: #223f54;
+  --color-soft: #1e394d;
   --color-paper: #fffdf6;
   --color-cream: #fdf8ea;
   --color-sign: #24506a;
@@ -35,7 +35,7 @@ html:not([data-walk]) .evening {
 /* … but everything on paper keeps its dark ink. */
 .on-paper {
   --color-ink: #13283a;
-  --color-soft: #223f54;
+  --color-soft: #1e394d;
   --color-cream: #fdf8ea;
   background: var(--color-paper);
   color: var(--color-ink);
@@ -363,6 +363,25 @@ h1 {
     margin-bottom: 0.2em;
   }
 
+  /* A long title may be wider than the text below it, but not wider than two lines. */
+  & h2 {
+    width: max-content;
+    max-width: 7em;
+  }
+
+  /* One award per line. No fingers here, so the lines can stand closer together. */
+  &:not(.flat) #awards .copy {
+    width: calc(640px + var(--side));
+
+    & p {
+      max-width: none;
+    }
+  }
+
+  & .awards :is(li, a) {
+    padding: 0.05em 0;
+  }
+
   & .row {
     margin-top: 28px;
   }
@@ -574,6 +593,46 @@ h1 {
   }
 }
 
+/* Not much height: everything moves a bit closer together, most of all around the last buttons. */
+.small {
+  &.tall .copy .sign {
+    margin-bottom: 8px;
+  }
+
+  &.tall h2 {
+    margin-bottom: 10px;
+  }
+}
+
+.small.broad #contact,
+.tall:not(.big) #contact {
+  & .row {
+    margin-top: 14px;
+  }
+
+  & .last {
+    margin-top: 4px;
+  }
+
+  & .place {
+    margin-top: 0;
+  }
+}
+
+.small.broad #contact .last a {
+  padding: 4px 0;
+}
+
+.tall:not(.big) #contact {
+  & h2 {
+    font-size: min(var(--h2), (100vw - 2 * var(--side)) / 5.3); /* "Full-time from" on one line */
+  }
+
+  & .button {
+    padding-block: 10px;
+  }
+}
+
 /* A low, a narrow and a very narrow phone. */
 .short {
   & :is(h1, h2) {
@@ -640,6 +699,7 @@ html:not([data-walk]) {
   }
 
   & .stop {
+    scroll-margin-top: calc(-8px - var(--top));
     min-height: 100vh;
     min-height: 100svh;
     padding-top: calc(var(--top) + 12px);

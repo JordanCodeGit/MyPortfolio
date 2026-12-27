@@ -19,9 +19,11 @@ export const PACES: Record<Pace, { go: number; walk: number; run: number; turn: 
 };
 
 export type Place = {
-  /** Between these scroll positions its words rest and he stands still. */
+  /** Between these scroll positions its words are up and he stands still. */
   from: number;
   to: number;
+  /** How many pixels of the words don't fit into the sky. They scroll by first, then the rest stays. */
+  over: number;
   /** Left edge of the view, and where he stands. */
   cam: number;
   x: number;
@@ -40,22 +42,27 @@ const MENU = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.4, 6, 7, 8];
 /** The stops in front of a billboard, and how wide a billboard is. */
 const BOARD_STOPS = [4, 6, 8];
 const BOARD = 140 + 9;
+/** From this row of the drawing on, the trees hide everything behind them. */
+const HIDDEN = 215;
 
 type Plan = {
   /** For every stop: left edge of the view, and where he stands. */
   stops: number[][];
   /** Left edges of the three billboards. */
   boards: number[][];
-  /** How high the words of every stop are, in pixels. */
+  /** How high the words of every stop are, in pixels, and how much of that doesn't fit into the sky. */
   heights: number[];
+  over?: number[];
+  /** Which of them stand in a paper box in front of the town. The others come up behind it. */
+  cards?: boolean[];
   sizes: Sizes;
   pace: Pace;
   /** Dots he keeps away from the left edge, where words stand in a paper box beside him. */
   room?: number;
 };
 
-export function buildRoute({ stops, boards, heights, sizes, pace, room = 0 }: Plan): Route {
-  const { tall, cols, rows, dot } = sizes;
+export function buildRoute({ stops, boards, heights, over = [], cards = [], sizes, pace, room = 0 }: Plan): Route {
+  const { tall, cols, rows, dot, down, vars } = sizes;
   const screen = rows * dot;
   const go = screen * PACES[pace].go * (tall ? 0.87 : 1);
   const rest = Math.round(screen * 0.3);
@@ -68,7 +75,7 @@ export function buildRoute({ stops, boards, heights, sizes, pace, room = 0 }: Pl
     if (board >= 0) cam = Math.max(cam, boards[board][0] + BOARD - cols);
     if (i > 0 && room > 0) cam = Math.min(cam, x - room);
 
-    const place = { cam, x, menu: MENU[i], hour: HOURS[i] };
+    const place = { cam, x, menu: MENU[i], hour: HOURS[i], over: over[i] ?? 0 };
     const last = route.at(-1);
     if (!last) {
       route.push({ ...place, from: 0, to: Math.round(screen * 0.16), way: 0 });
@@ -76,10 +83,12 @@ export function buildRoute({ stops, boards, heights, sizes, pace, room = 0 }: Pl
     }
     const distance = Math.max(Math.abs(cam - last.cam), Math.abs(x - last.x));
     const scroll = go * clamp(distance / usual, 0.6, 1.05);
-    // The words that stood here have to be out of the way before the next ones arrive.
-    const least = i > 1 ? heights[i - 1] + 24 : 0;
-    const from = last.to + Math.ceil(Math.max(least, scroll));
-    route.push({ ...place, from, to: from + rest, way: last.way + distance });
+    // The words that stood here have to be out of the way before the next ones arrive,
+    const gone = i > 1 ? heights[i - 1] - last.over + 24 : 0;
+    // and the next ones stay out of sight while he still stands here.
+    const hidden = (cards[i] ? screen : (down + HIDDEN) * dot) - vars.top;
+    const from = last.to + Math.ceil(Math.max(gone, hidden, scroll));
+    route.push({ ...place, from, to: from + place.over + rest, way: last.way + distance });
   }
   return route;
 }
@@ -100,6 +109,11 @@ export function where(route: Route, scroll: number): { index: number; between: n
 export function scrollOf(route: Route, index: number, between: number, inside: number): number {
   const { from, to } = route[index];
   return between > 0 ? mix(to, route[index + 1].from, between) : mix(from, to, inside);
+}
+
+/** How far below the top of the screen the words of a place are. They rest at `top`. */
+export function wordsTop({ from, to, over }: Place, top: number, scroll: number): number {
+  return top + Math.max(0, from - scroll) - clamp(scroll - from, 0, over) - Math.max(0, scroll - to);
 }
 
 /** Starts and stops within a few steps, and moves evenly in between. */

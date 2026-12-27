@@ -60,8 +60,12 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
   const dot = n / dpr;
   const cols = Math.ceil(width / dot);
   const rows = small / dot;
-  // On a low phone a part of the grass goes below the edge, so the words get more sky.
-  const drop = tall ? clamp((400 - rows) / 55, 0, 1) * 14 : clamp((rows - 300) / 2, 0, 8);
+  // On low screens a part of the grass goes below the edge, so the words get more sky.
+  const drop = tall
+    ? clamp((400 - rows) / 55, 0, 1) * 14
+    : flat
+      ? clamp((rows - 300) / 2, 0, 8)
+      : 8 + clamp((320 - rows) / 24, 0, 1) * 6;
 
   // Text sizes and where the words rest.
   let top: number, h1: number, h2: number, text: number;
@@ -78,8 +82,8 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
   } else {
     const k = clamp((small - 633) / 267, -0.4, 1.4);
     top = 100 + 32 * clamp(k, 0, 1);
-    h1 = 104 + 31 * k;
-    h2 = 90 + 30 * k;
+    h1 = 96 + 38 * k;
+    h2 = 84 + 35 * k;
     text = 19 + 2 * k;
   }
 

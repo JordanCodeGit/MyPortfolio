@@ -1,6 +1,7 @@
 import { Bar } from "@/components/Bar";
 import { Shot } from "@/components/Shot";
 import { Stop } from "@/components/Stop";
+import { Walk } from "@/components/Walk";
 import {
   about,
   awards,
@@ -16,6 +17,7 @@ import {
   type Role,
 } from "@/lib/content";
 import { nice } from "@/lib/typography";
+import { placeScript } from "@/lib/walk/place";
 
 const Lines = ({ lines }: { lines: string[] }) => lines.map((line) => <p key={line}>{nice(line)}</p>);
 
@@ -164,6 +166,8 @@ export default function Home() {
           <p className="place">{contact.place}</p>
         </Stop>
       </main>
+      <script dangerouslySetInnerHTML={{ __html: placeScript }} />
+      <Walk />
     </>
   );
 }

@@ -1,0 +1,131 @@
+/*
+ * The town around the words. Every part of it is a small finished picture, one pixel per dot, that the browser
+ * enlarges without blurring and only slides. lib/walk puts them in here.
+ *
+ * From back to front: sky and mountains, words, street, grass, the sky behind the bar, the bar.
+ */
+
+.scene {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  overflow: clip;
+  contain: strict;
+  pointer-events: none;
+}
+
+html:not([data-walk]) .scene {
+  display: none;
+}
+
+.behind {
+  z-index: 0;
+}
+
+.front {
+  z-index: 2;
+}
+
+.near {
+  z-index: 3;
+}
+
+.above {
+  z-index: 5;
+  height: var(--strip);
+}
+
+.scene canvas,
+.board {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.slide,
+.scene > canvas {
+  will-change: transform;
+}
+
+.slide {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.board {
+  z-index: 5;
+  background: var(--color-paper);
+  image-rendering: auto;
+  object-fit: cover;
+}
+
+/* The words rest in the sky while he stands still, and scroll away the normal way. */
+html[data-walk] {
+  & .stop {
+    scroll-margin-top: var(--top);
+  }
+
+  & .stop:not(#start) .copy {
+    position: sticky;
+    top: calc(var(--top) - var(--over, 0px));
+  }
+
+  /* The first words only move away, so nothing ever has to cover them. */
+  & #start .copy {
+    z-index: 4;
+  }
+
+  & #start {
+    z-index: auto;
+  }
+
+  & .stop.card {
+    z-index: 4;
+  }
+}
+
+/* Too little sky: the words stand on paper, and he walks beside or below it. */
+html[data-walk] .card .copy {
+  --color-ink: #13283a;
+  --color-soft: #1e394d;
+  --color-cream: #fdf8ea;
+  width: auto;
+  margin: 0 var(--side);
+  padding: 12px 14px;
+  background: var(--color-paper);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+
+  & p {
+    max-width: none;
+  }
+}
+
+html[data-walk].flat .card {
+  & .copy {
+    width: 46%;
+    margin-right: 0;
+    padding: 10px 13px;
+  }
+
+  &#awards .copy {
+    width: 50%; /* one award per line */
+  }
+}
+
+html.night {
+  background: #141d49;
+}
