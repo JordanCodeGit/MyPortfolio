@@ -23,7 +23,7 @@ import { Pulse } from "./pulse.ts";
 import { buildRoute, hourAt, readable, ROUNDED, where, wordsTop, type Route } from "./route.ts";
 import type { Breeze, Scene } from "./scene.ts";
 import { sightsAlong } from "./sights.ts";
-import { applySizes, measure, readScreen, type Screen, type Sizes } from "./sizes.ts";
+import { applySizes, measure, readScreen, sameScreen, type Screen, type Sizes } from "./sizes.ts";
 import { Sky, type Area } from "./sky.ts";
 import { Sprites } from "./sprites.ts";
 import { Talk } from "./talk.ts";
@@ -114,6 +114,7 @@ class Walk {
     await Promise.race([document.fonts.ready, wait(1500)]);
     await this.layout();
     history.scrollRestoration = "auto";
+    if (!this.on) return;
     if (scrollY < 20 && !location.hash && !this.still) this.portrait.greet(performance.now());
     const { signal } = this.closed;
     openPictures(signal);
@@ -148,10 +149,9 @@ class Walk {
     delete this.root.dataset.walk;
     this.root.classList.add("plain");
     this.root.classList.remove("night");
-    for (const { section, copy } of this.words) {
-      section.classList.remove("card");
-      section.removeAttribute("style");
-      copy.removeAttribute("style");
+    for (const element of document.querySelectorAll(".stop, .copy, .photo")) {
+      element.classList.remove("card");
+      element.removeAttribute("style");
     }
     if (index > 0) this.words[index].section.scrollIntoView({ behavior: "instant" });
   }
@@ -169,12 +169,8 @@ class Walk {
     this.ask();
   }
 
-  /** The address bar of a phone sliding away is no reason to move anything, so only real changes count. */
   private resized = () => {
-    const { width, small, dpr } = readScreen();
-    if (width !== this.screen.width || Math.abs(small - this.screen.small) > 1 || dpr !== this.screen.dpr) {
-      this.layoutSoon();
-    }
+    if (!sameScreen(readScreen(), this.screen)) this.layoutSoon();
   };
 
   private layoutSoon() {
@@ -211,7 +207,7 @@ class Walk {
     }
   }
 
-  private async arrange(round: number) {
+  private async arrange(round: number): Promise<void> {
     const screen = readScreen();
     const sizes = measure(screen);
     const view = world.views[sizes.layout];
@@ -227,6 +223,8 @@ class Walk {
     const here = this.townOf(name);
     await Promise.all([here.town.load(draft[index].cam, sizes.cols, sightsAlong(draft, sizes.tall)), this.shared]);
     if (round !== this.layouts) return;
+    // The phone was turned while they were loading.
+    if (!sameScreen(readScreen(), screen)) return this.arrange(round);
 
     // From here on everything changes at once, so nobody sees a half finished page.
     const find = reading()?.find ?? samePlace(this.route, scrollY);

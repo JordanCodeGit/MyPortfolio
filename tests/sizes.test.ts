@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { measure, type Screen } from "../lib/walk/sizes.ts";
+import { measure, sameScreen, type Screen } from "../lib/walk/sizes.ts";
 import world from "../lib/walk/world.json" with { type: "json" };
 
 const at = (width: number, small: number, dpr: number, more: Partial<Screen> = {}) =>
@@ -154,4 +154,13 @@ test("in a low or very wide window the town is neither tiny nor wider than it wa
       assert.ok(x + w >= world.speeds[row] * stops.at(-1)![0] + cols, `${size}: ${row} ends too early`);
     }
   }
+});
+
+test("only a real change of the window counts, not the address bar of a phone", () => {
+  const phone = { width: 394, small: 674, large: 786, dpr: 3.25, notch: 0 };
+  assert.ok(sameScreen(phone, { ...phone }));
+  assert.ok(sameScreen(phone, { ...phone, small: 674.6, large: 674 }), "browsers round, and the bar slides away");
+  assert.ok(!sameScreen(phone, { ...phone, width: 674, small: 330 }), "the phone was turned");
+  assert.ok(!sameScreen(phone, { ...phone, small: 600 }), "a lower window");
+  assert.ok(!sameScreen(phone, { ...phone, dpr: 2 }), "another screen");
 });

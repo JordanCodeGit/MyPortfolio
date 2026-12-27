@@ -161,11 +161,24 @@ export function readScreen(): Screen {
   return { width: document.documentElement.clientWidth, small, large, dpr: devicePixelRatio || 1, notch };
 }
 
+/** The address bar of a phone sliding away is no reason to move anything, so only real changes count. */
+export const sameScreen = (a: Screen, b: Screen) =>
+  a.width === b.width && Math.abs(a.small - b.small) <= 1 && a.dpr === b.dpr;
+
 /** Hands the sizes to the styles. */
 export function applySizes({ classes, vars }: Pick<Sizes, "classes" | "vars">) {
   const root = document.documentElement;
   for (const [name, on] of Object.entries(classes)) root.classList.toggle(name, on);
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(`--${name}`, `${value}px`);
+}
+
+/** Before the first paint, and whenever the window changes while there's no town. */
+function fitPage(read: typeof readScreen, count: typeof measure, apply: typeof applySizes) {
+  const fit = () => apply(count(read()));
+  fit();
+  addEventListener("resize", () => {
+    if (!document.documentElement.dataset.walk) fit();
+  });
 }
 
 /** People who save data get the page without the town. */
@@ -182,4 +195,8 @@ function waitWithPictures() {
 }
 
 /** All of it as a script for the page itself. */
-export const sizesScript = `(${applySizes})((${measure})((${readScreen})()));(${respectDataSaving})();(${waitWithPictures})()`;
+export const sizesScript = [
+  `(${fitPage})(${readScreen},${measure},${applySizes})`,
+  `(${respectDataSaving})()`,
+  `(${waitWithPictures})()`,
+].join(";");
