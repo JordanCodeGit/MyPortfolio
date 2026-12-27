@@ -194,6 +194,11 @@ h1 {
   right: calc(25vw - 29svh);
 }
 
+/* In a small window the words end where he begins. */
+.broad #start .copy p {
+  max-width: min(31em, 75vw - 19svh - var(--side));
+}
+
 .last {
   display: flex;
   flex-wrap: wrap;
@@ -822,6 +827,12 @@ html[data-walk] .shot:focus-within a {
   html:not(.tall, .broad) .places {
     right: auto;
     width: 640px;
+  }
+}
+
+@media (orientation: landscape) {
+  html:not(.tall, .broad) #start .copy p {
+    max-width: min(31em, 100vw - 40svh - var(--side));
   }
 }
 
