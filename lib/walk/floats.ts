@@ -67,7 +67,7 @@ export class Floats {
     const higher = tall ? Math.max(0, 422 - rows) * 0.55 : Math.max(0, 317 - rows) * 0.5;
 
     const [moon] = findFreeSpots(
-      [{ stop: 0, x: view.moon[0], y: view.moon[1] - higher, half: 14, above: 13, below: 13, speed: 0 }],
+      [{ stop: 0, x: view.moon[0], y: view.moon[1] - higher, half: 17, above: 16, below: 16, speed: 0, whole: true }],
       [views[MOON]],
       { ...room, bottom: down + 140 },
     );
@@ -79,7 +79,7 @@ export class Floats {
     });
     const [kite, birds, ...free] = findFreeSpots(
       [
-        { stop: KITE, x: view.kite[0], y: view.kite[1] - higher, half: 12, above: 12, below: 26, speed: speeds.kite },
+        { stop: KITE, x: view.kite[0], y: view.kite[1] - higher, half: 12, above: 12, below: 26, speed: speeds.kite, whole: true },
         { stop: BIRDS, x: view.birds[0], y: view.birds[1] - higher, half: 38, above: 10, below: 24, speed: speeds.birds },
         ...clouds,
       ],

@@ -35,3 +35,14 @@ test("two clouds don't lie on top of each other", () => {
 test("a cloud without a free spot is left out", () => {
   assert.deepEqual(findFreeSpots([cloud(100, 90)], [view(0, [[-300, 0, 500, 300]])], room), [undefined]);
 });
+
+test("the moon is never cut off by the edge of the screen", () => {
+  const room = { cols: 200, top: 60, bottom: 220 };
+  const moon = { stop: 0, x: 160, y: 150, half: 17, above: 16, below: 16, speed: 0, whole: true };
+  // Three buttons in a row leave a gap at the right that is too narrow for it.
+  const buttons: SkyView = { cam: 0, words: [[11, 140, 175, 162]] };
+  const [spot] = findFreeSpots([moon], [buttons], room);
+  assert.ok(spot, "there's room below");
+  assert.ok(spot.x + 12.5 <= 200 && spot.x - 12.5 >= 0, `${spot.x}`);
+  assert.ok(spot.y - 16 > 162 || spot.y + 16 < 140, `${spot.y}`);
+});

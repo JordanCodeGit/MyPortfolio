@@ -12,6 +12,8 @@ export type Floating = {
   above: number;
   below: number;
   speed: number;
+  /** A cloud may reach over the edge of the screen, the moon may not. */
+  whole?: boolean;
 };
 
 /** Where the view starts at a stop, and the boxes in it that hold words: left, top, right, bottom. */
@@ -27,8 +29,9 @@ export function findFreeSpots(things: Floating[], views: SkyView[], { cols, top,
   const placed: (Floating & { x: number; y: number })[] = [];
 
   const free = (thing: Floating, x: number, y: number) => {
-    const { half, above, below, speed, stop } = thing;
+    const { half, above, below, speed, stop, whole } = thing;
     if (y - above < top) return false;
+    if (whole && (x < half || x > cols - half)) return false;
     const touches = placed.some((other) => {
       // Both are looked at in the view of this stop.
       const otherX = other.x - other.speed * (views[stop].cam - views[other.stop].cam);
