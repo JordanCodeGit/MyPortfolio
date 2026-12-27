@@ -29,7 +29,7 @@ export async function loadPicture(name: string, soon = true): Promise<HTMLImageE
 }
 
 /** The order in which dots appear when something fades. Next to each other they look like a mix of two colours. */
-export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 export const threshold = (x: number, y: number) => BAYER[(y & 3) * 4 + (x & 3)];
 
 /** Something that moves, hides or fades without the browser having to lay out the page again. */

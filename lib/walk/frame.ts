@@ -38,7 +38,7 @@ const OUTLINE = [
 ];
 
 /** Further down, his elbow is the part of him that reaches the furthest to the left. */
-export const ELBOW = 0.17;
+const ELBOW = 0.17;
 
 /** `heights`: the sizes in which he was drawn. */
 export function portraitFrame(room: Room, heights: number[]): Frame {

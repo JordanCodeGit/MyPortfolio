@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Only the base styles and the colours below. The page has class names of its own, so there is nothing to search for. */
+@import "tailwindcss" source(none);
 
 @theme {
   --color-ink: #13283a;
