@@ -1,1 +1,499 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #13283a;
+  --color-soft: #223f54;
+  --color-paper: #fffdf6;
+  --color-cream: #fdf8ea;
+  --color-sign: #24506a;
+  --font-display: var(--font-jersey), system-ui, sans-serif;
+  --font-body: var(--font-zen), system-ui, sans-serif;
+}
+
+/* Sizes. lib/walk/sizes.ts works them out before the first paint; these are for a page without scripts. */
+:root {
+  --dot: 2px; /* one dot of the drawing */
+  --top: 104px; /* where the words rest, under the bar */
+  --top0: 104px; /* the same on the first screen */
+  --side: clamp(20px, 5vw, 96px);
+  --h1: clamp(54px, 25px + 7.7vh, 96px);
+  --h2: clamp(58px, 22px + 6.6vh, 78px);
+  --text: 17px;
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ colours */
+
+/* In the evening the words are light … */
+html.night,
+html:not([data-walk]) .evening {
+  --color-ink: #fff7e6;
+  --color-soft: #f8f5ee;
+  --color-cream: #13204a;
+}
+
+/* … but everything on paper keeps its dark ink. */
+.on-paper {
+  --color-ink: #13283a;
+  --color-soft: #223f54;
+  --color-cream: #fdf8ea;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* --------------------------------------------------------------------- base */
+
+html {
+  background: #cfeef0;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-walk] {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  font: 500 var(--text) / 1.5 var(--font-body);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button {
+  text-align: left;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--color-paper);
+}
+
+html.night :focus-visible,
+html:not([data-walk]) .evening :focus-visible {
+  box-shadow: 0 0 0 3px #13283a;
+}
+
+main:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -80px;
+  z-index: 20;
+  padding: 12px 16px;
+  background: #13283a;
+  color: #fdf8ea;
+  font-weight: 700;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* -------------------------------------------------------------------- words */
+
+.stop {
+  position: relative;
+  z-index: 1;
+}
+
+.copy {
+  position: relative;
+  padding: 0 var(--side);
+  color: var(--color-ink);
+}
+
+#start .copy {
+  top: var(--top0);
+}
+
+h1,
+h2 {
+  margin-bottom: 16px;
+  font: 400 var(--h2) / 0.78 var(--font-display);
+}
+
+h1 {
+  font-size: var(--h1);
+}
+
+.copy p,
+.copy li {
+  max-width: 31em;
+  color: var(--color-soft);
+  text-wrap: pretty;
+}
+
+.copy p + p,
+.copy ul + p {
+  margin-top: 0.62em;
+}
+
+.copy p.tight {
+  margin-top: 0.35em;
+}
+
+.copy b {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.copy .sign {
+  display: table;
+  max-width: none;
+  margin-bottom: 14px;
+  padding: 5px 11px 6px;
+  background: var(--color-sign);
+  color: #fdf8ea;
+  font: 400 21px / 1 var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.copy :is(p, li) a:not(.button) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.awards li {
+  padding: 0.14em 0;
+}
+
+.awards a {
+  display: inline-block;
+  padding: 0.14em 0;
+}
+
+.last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 14px;
+  font-weight: 700;
+}
+
+.last a {
+  padding: 10px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.button {
+  display: inline-block;
+  padding: 13px 20px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button.full {
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+
+.button.line {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+@media (hover: hover) {
+  .button.full:hover {
+    background: #24465f;
+  }
+
+  html.night .button.full:hover,
+  html:not([data-walk]) .evening .button.full:hover {
+    background: #fff;
+  }
+
+  .button.line:hover {
+    background: #e9f3f2;
+  }
+}
+
+/* ---------------------------------------------------------------------- bar */
+
+/* On a phone the places stand under the name, so they're always in sight. */
+.bar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px var(--side) 0;
+  pointer-events: none;
+}
+
+.bar a,
+.bar button {
+  pointer-events: auto;
+}
+
+.name {
+  margin-right: auto;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.places {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  top: 60px;
+  display: flex;
+  justify-content: space-between;
+  color: #2e4a5e;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+html.night .places {
+  color: #d5dbef;
+}
+
+.places li {
+  position: relative;
+  white-space: nowrap;
+}
+
+.places a {
+  position: relative;
+  display: block;
+  color: var(--color-ink);
+}
+
+/* 44 pixels high to tap, although the word is small */
+.places a::before {
+  position: absolute;
+  inset: -4px -4px -24px;
+  content: "";
+}
+
+.places .three a::before {
+  left: -8px;
+  right: -8px;
+}
+
+.places li:first-child a::before {
+  left: -14px;
+}
+
+/* The way: a dotted line with a square for every place. Projects has three. */
+.places::before {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 25px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--color-ink) 0 5px, transparent 5px 10px);
+  content: "";
+}
+
+.places li::after {
+  position: absolute;
+  left: 50%;
+  top: 23px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  background: var(--color-ink);
+  content: "";
+}
+
+.places .three::after {
+  box-shadow:
+    -14px 0 0 var(--color-ink),
+    14px 0 0 var(--color-ink);
+}
+
+.long {
+  display: none;
+}
+
+.cv {
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ------------------------------------------- the page without the town */
+
+/* One screen per place: words on top, a still picture below. Seen while the town loads, without scripts, and with
+   data saving switched on. */
+html:not([data-walk]) {
+  scroll-padding-top: calc(var(--top) + 8px);
+
+  & .bar {
+    padding-bottom: 38px;
+    background: linear-gradient(#9fd8ea, #a9deec);
+  }
+
+  & .stop {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: calc(var(--top) + 12px);
+    padding-bottom: 46vh;
+    overflow: clip;
+    background: #9fd8ea;
+  }
+
+  & #start {
+    padding-top: var(--top0);
+    padding-bottom: 40px;
+  }
+
+  & #start .copy {
+    top: 0;
+  }
+
+  & .stop.evening {
+    background: #141d49;
+  }
+
+  & .photo {
+    position: absolute;
+    right: -16px;
+    bottom: -6svh;
+    width: auto;
+    height: min(60svh, 100vw);
+  }
+
+  & .said {
+    width: fit-content;
+    max-width: min(24em, 100%);
+    margin-top: 20px;
+    padding: 11px 14px;
+    background: var(--color-paper);
+    box-shadow: 0 0 0 2px #13283a;
+    color: #13283a;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  & .shot {
+    max-width: 420px;
+    margin-top: 20px;
+  }
+
+  & .shot a {
+    display: block;
+  }
+
+  & .shot img {
+    width: auto;
+    max-height: calc(100svh - var(--top) - 70px);
+  }
+
+  & .shot span {
+    display: inline-block;
+    padding: 10px 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+/* With the town, the bubble and the pictures are drawn there. Here they stay for screen readers and the keyboard. */
+html[data-walk] :is(.said, .shot, .stop .photo) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+html[data-walk] .shot:focus-within {
+  position: static;
+  width: auto;
+  height: auto;
+  margin-top: 16px;
+  overflow: visible;
+  clip-path: none;
+}
+
+html[data-walk] .shot:focus-within img {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+html[data-walk] .shot:focus-within a {
+  display: inline-block;
+  padding: 10px 14px;
+  background: var(--color-paper);
+  color: #13283a;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------- else */
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  min-height: 100svh;
+  padding: 20vh var(--side);
+}
+
+@media (min-width: 700px) {
+  html:not([data-walk]) .places {
+    right: auto;
+    width: 640px;
+  }
+}
+
+@media print {
+  .bar,
+  .skip,
+  .row,
+  .shot,
+  .photo {
+    display: none !important;
+  }
+
+  html .stop,
+  html .stop.evening {
+    --color-ink: #000;
+    --color-soft: #000;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 0 24px !important;
+    padding: 0 !important;
+    background: none !important;
+    break-inside: avoid;
+  }
+
+  html .stop .copy {
+    position: static;
+  }
+}
