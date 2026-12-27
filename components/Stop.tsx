@@ -1,3 +1,4 @@
+import { Still } from "@/components/Still";
 import type { StopId } from "@/lib/content";
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 export function Stop({ id, evening = false, photo, controls, children }: Props) {
   return (
     <section id={id} className={evening ? "stop evening" : "stop"}>
+      <Still stop={id} />
       {photo}
       <div className="copy">{children}</div>
       {controls}

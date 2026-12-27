@@ -64,6 +64,15 @@ test("his phone", () => {
   assert.equal(vars.text, 16.5);
 });
 
+test("a still picture has its street exactly where the town has it", () => {
+  const lastRow = 304; // the pictures end there, see components/Still.tsx
+  for (const [w, h, dpr] of [...phones, ...sideways, ...tablets, ...windows]) {
+    const { dot, down, vars } = at(w, h, dpr);
+    assert.ok(vars.below >= 0, `${w} x ${h}: there would be a gap below it`);
+    assert.ok(Math.abs((h + vars.below) / dot - lastRow - down) < 1e-9, `${w} x ${h}`);
+  }
+});
+
 test("words keep away from a notch", () => {
   assert.equal(at(844, 390, 3, { notch: 47 }).vars.side, 55);
   assert.equal(at(844, 390, 3).vars.side, 24);

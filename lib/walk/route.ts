@@ -36,8 +36,8 @@ export type Place = {
 };
 export type Route = Place[];
 
-/** One entry for every stop, in the order of STOPS. */
-const HOURS = [0, 0.35, 0.7, 1, 1.15, 1.5, 1.65, 2, 2.1, 3, 3, 3.5, 4, 4];
+/** The hour at every stop, in the order of STOPS. */
+export const STOP_HOURS = [0, 0.35, 0.7, 1, 1.15, 1.5, 1.65, 2, 2.1, 3, 3, 3.5, 4, 4];
 const MENU = [0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.4, 6, 7, 8];
 /** The stops in front of a billboard, and how wide a billboard is. */
 const BOARD_STOPS = [4, 6, 8];
@@ -75,7 +75,7 @@ export function buildRoute({ stops, boards, heights, over = [], cards = [], size
     if (board >= 0) cam = Math.max(cam, boards[board][0] + BOARD - cols);
     if (i > 0 && room > 0) cam = Math.min(cam, x - room);
 
-    const place = { cam, x, menu: MENU[i], hour: HOURS[i], over: over[i] ?? 0 };
+    const place = { cam, x, menu: MENU[i], hour: STOP_HOURS[i], over: over[i] ?? 0 };
     const last = route.at(-1);
     if (!last) {
       route.push({ ...place, from: 0, to: Math.round(screen * 0.16), way: 0 });

@@ -12,15 +12,30 @@
 
 /* Sizes. lib/walk/sizes.ts replaces them before the first paint; these are for a page without scripts. */
 :root {
-  --dot: 2px; /* one dot of the drawing */
+  --dot: max(2px, 100vw / var(--cols)); /* one dot of the drawing */
+  --cols: 262; /* how many dots wide the still pictures are */
   --pixel: 1px; /* one pixel of the screen */
   --top: 104px; /* where the words rest, under the bar */
   --top0: 104px; /* the same on the first screen */
+  --below: 8px; /* how much of a still picture hangs below the edge of the screen */
   --side: clamp(20px, 5vw, 96px);
   --h1: clamp(54px, 25px + 7.7vh, 96px);
   --h2: clamp(58px, 22px + 6.6vh, 78px);
   --text: 17px;
   color-scheme: light;
+}
+
+/* The same line as in Still.tsx: not upright. */
+@media (min-aspect-ratio: 21/20) and (min-width: 700px), (min-aspect-ratio: 21/20) and (max-height: 519px) {
+  :root {
+    --cols: 860;
+  }
+}
+
+@media (min-aspect-ratio: 21/20) and (max-height: 519px) {
+  :root {
+    --dot: max(1px, 100vw / var(--cols));
+  }
 }
 
 /* ------------------------------------------------------------------ colours */
@@ -728,7 +743,7 @@ h1 {
 html:not([data-walk]) {
   scroll-padding-top: calc(var(--top) + 8px);
 
-  & .copy {
+  & .stop:not(#start) .copy {
     width: auto;
     max-width: calc(560px + var(--side));
   }
@@ -747,9 +762,8 @@ html:not([data-walk]) {
     min-height: 100vh;
     min-height: 100svh;
     padding-top: calc(var(--top) + 12px);
-    padding-bottom: 46vh;
+    padding-bottom: calc(var(--dot) * 178); /* the highest house and a bit of air */
     overflow: clip;
-    background: #9fd8ea;
   }
 
   & #start {
@@ -759,10 +773,6 @@ html:not([data-walk]) {
 
   & #start .copy {
     top: 0;
-  }
-
-  & .stop.evening {
-    background: #141d49;
   }
 
   & .said {
@@ -787,9 +797,12 @@ html:not([data-walk]) {
     display: block;
   }
 
+  /* As wide as the text from the start, so nothing moves when the picture arrives. */
   & .shot img {
-    width: auto;
+    width: 100%;
     max-height: calc(100svh - var(--top) - 70px);
+    object-fit: contain;
+    object-position: 0 0;
   }
 
   & .shot span {
@@ -798,6 +811,30 @@ html:not([data-walk]) {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
+}
+
+/* Exactly where the street will be when the town arrives, so nothing jumps. */
+.still {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+
+  & img {
+    position: absolute;
+    left: 0;
+    bottom: calc(var(--below) * -1);
+    width: max(100%, var(--dot) * var(--cols));
+    max-width: none;
+    height: auto;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+  }
+}
+
+html[data-walk] .still,
+.early .stop:not(#start) .still img {
+  display: none;
 }
 
 /* With the town, the bubble and the pictures are drawn there. Here they stay for screen readers and the keyboard. */
@@ -873,7 +910,8 @@ html[data-walk] .shot:focus-within a {
   .skip,
   .row,
   .shot,
-  .photo {
+  .photo,
+  .still {
     display: none !important;
   }
 
@@ -885,7 +923,6 @@ html[data-walk] .shot:focus-within a {
     min-height: 0 !important;
     margin: 0 0 24px !important;
     padding: 0 !important;
-    background: none !important;
     break-inside: avoid;
   }
 

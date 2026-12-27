@@ -1,6 +1,6 @@
 import { makeDiv, makeSheet, sizeInDots, threshold } from "./canvas.ts";
 import { Hours } from "./hours.ts";
-import { HOURS } from "./light.ts";
+import { css, HOURS, split } from "./light.ts";
 import { clamp, mix } from "./math.ts";
 import type { Sizes } from "./sizes.ts";
 import type { Color, Hour } from "./world.ts";
@@ -16,6 +16,18 @@ export function skyColor(sky: Hour["sky"], height: number): Color {
   const [to, lower] = sky[i + 1];
   const t = clamp((height - from) / (to - from), 0, 1);
   return [0, 1, 2].map((c) => mix(upper[c], lower[c], t)) as Color;
+}
+
+/** The same sky as a CSS background, for the page without the town. */
+export function skyGradient(hour: number): string {
+  const [index, next] = split(hour);
+  const [before, after] = [HOURS[index].sky, HOURS[index + 1].sky];
+  const heights = [...new Set([...before, ...after].map(([height]) => height))].sort((a, b) => a - b);
+  const colors = heights.map((height) => {
+    const later = skyColor(after, height);
+    return `${css(skyColor(before, height).map((v, c) => mix(v, later[c], next)))} ${height * 100}%`;
+  });
+  return `linear-gradient(${colors.join(", ")})`;
 }
 
 /** Always the same row of numbers, so the stars stay where they are from one hour to the next. */

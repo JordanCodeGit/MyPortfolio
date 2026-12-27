@@ -90,6 +90,7 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
   const snug = !tall && width >= 980 && width < 1130;
   const side = tall ? (big ? 40 : 20) : flat ? 24 : snug ? 36 : 60;
   const strip = Math.ceil(Math.min(104, top - (flat ? 4 : tall ? 6 : 8)) / dot);
+  const down = Math.round(rows) - 300 + Math.round(drop);
 
   return {
     layout: tall ? "phone" : cols < 590 ? "laptop" : "wide",
@@ -100,7 +101,7 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
     cols,
     rows,
     rowsAll: Math.ceil(large / dot),
-    down: Math.round(rows) - 300 + Math.round(drop),
+    down,
     strip,
     classes: {
       tall,
@@ -128,6 +129,8 @@ export function measure({ width, small, large, dpr, notch }: Screen): Sizes {
       h2,
       text,
       strip: strip * dot,
+      // How much of a still picture hangs below the edge of the screen. They end at row 304 of the drawing.
+      below: (down + 304 - rows) * dot,
     },
   };
 }
@@ -163,5 +166,12 @@ function respectDataSaving() {
   if (connection?.saveData) document.documentElement.classList.add("plain");
 }
 
+/** The town will be there soon, so the still pictures of the other places wait until someone scrolls. */
+function waitWithPictures() {
+  const { classList } = document.documentElement;
+  classList.add("early");
+  addEventListener("scroll", () => classList.remove("early"), { once: true, passive: true });
+}
+
 /** All of it as a script for the page itself. */
-export const sizesScript = `(${applySizes})((${measure})((${readScreen})()));(${respectDataSaving})()`;
+export const sizesScript = `(${applySizes})((${measure})((${readScreen})()));(${respectDataSaving})();(${waitWithPictures})()`;
