@@ -3,6 +3,10 @@ import { mix } from "./math.ts";
 /** A picture as plain numbers: red, green, blue and alpha of every dot. The browser's ImageData fits too. */
 export type Dots = { width: number; height: number; data: Uint8ClampedArray };
 
+/** The order in which dots appear when something fades. Next to each other they look like a mix of two colours. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+export const threshold = (x: number, y: number) => BAYER[(y & 3) * 4 + (x & 3)];
+
 type Rgb = [red: number, green: number, blue: number];
 
 /** The dark line around the portrait, one dot wide in every size. */
@@ -29,65 +33,66 @@ export class Shrinker {
 
   /** The result is one dot wider on every side, for the line. `white`: how far he has turned into a white shape. */
   to(width: number, height: number, white = 0): Dots {
-    const cells = this.average(width, height);
-    const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && cells.alpha[y * width + x] > 0;
-    const data = new Uint8ClampedArray((width + 2) * (height + 2) * 4);
-    for (let y = -1; y <= height; y++) {
-      for (let x = -1; x <= width; x++) {
-        const edge = () => inside(x - 1, y) || inside(x + 1, y) || inside(x, y - 1) || inside(x, y + 1);
-        const color = inside(x, y) ? this.nearest(cells.sum, (y * width + x) * 3) : edge() ? OUTLINE : undefined;
-        if (!color) continue;
-        const at = ((y + 1) * (width + 2) + x + 1) * 4;
-        for (let i = 0; i < 3; i++) data[at + i] = mix(color[i], 255, white);
-        data[at + 3] = 255;
-      }
-    }
-    return { width: width + 2, height: height + 2, data };
-  }
+    const across = width + 2;
+    const inside = new Uint8Array(across * (height + 2));
+    const data = new Uint8ClampedArray(inside.length * 4);
+    const paint = (dot: number, color: Rgb) => {
+      for (let i = 0; i < 3; i++) data[dot * 4 + i] = mix(color[i], 255, white);
+      data[dot * 4 + 3] = 255;
+    };
 
-  /** The mean colour of everything that falls into one dot of the smaller picture. */
-  private average(width: number, height: number) {
-    const { data, width: across } = this.big;
     // Without the line around the big one, because the small one gets its own.
-    const [w, h] = [this.big.width - 2, this.big.height - 2];
-    const sum = new Float32Array(width * height * 3);
-    const alpha = new Uint8Array(width * height);
+    const columns = cuts(this.big.width - 2, width);
+    const rows = cuts(this.big.height - 2, height);
     for (let y = 0; y < height; y++) {
-      const up = Math.floor((y * h) / height);
-      const down = Math.max(up + 1, Math.floor(((y + 1) * h) / height));
       for (let x = 0; x < width; x++) {
-        const left = Math.floor((x * w) / width);
-        const right = Math.max(left + 1, Math.floor(((x + 1) * w) / width));
-        const to = (y * width + x) * 3;
-        let count = 0;
-        for (let v = up; v < down; v++) {
-          for (let u = left; u < right; u++) {
-            const from = ((v + 1) * across + u + 1) * 4;
-            if (!data[from + 3]) continue;
-            for (let i = 0; i < 3; i++) sum[to + i] += data[from + i];
-            count++;
-          }
-        }
-        if (count < (right - left) * (down - up) * COVERED) continue;
-        for (let i = 0; i < 3; i++) sum[to + i] /= count;
-        alpha[y * width + x] = 1;
+        const color = this.colorOf(columns[x], columns[x + 1], rows[y], rows[y + 1]);
+        if (!color) continue;
+        const dot = (y + 1) * across + x + 1;
+        inside[dot] = 1;
+        paint(dot, color);
       }
     }
-    return { sum, alpha };
+    for (let dot = 0; dot < inside.length; dot++) {
+      if (inside[dot]) continue;
+      if (inside[dot - 1] || inside[dot + 1] || inside[dot - across] || inside[dot + across]) paint(dot, OUTLINE);
+    }
+    return { width: across, height: height + 2, data };
   }
 
-  private nearest(sum: Float32Array, at: number): Rgb {
-    const [r, g, b] = [sum[at], sum[at + 1], sum[at + 2]];
-    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+  /** The mean colour of everything that falls into one dot of the smaller picture, if enough of it is him. */
+  private colorOf(left: number, right: number, up: number, down: number): Rgb | undefined {
+    const { width, data } = this.big;
+    let [red, green, blue, count] = [0, 0, 0, 0];
+    for (let y = up; y < Math.max(down, up + 1); y++) {
+      for (let x = left; x < Math.max(right, left + 1); x++) {
+        const at = ((y + 1) * width + x + 1) * 4;
+        if (!data[at + 3]) continue;
+        red += data[at];
+        green += data[at + 1];
+        blue += data[at + 2];
+        count++;
+      }
+    }
+    if (count < Math.max(right - left, 1) * Math.max(down - up, 1) * COVERED) return undefined;
+    return this.nearest(red / count, green / count, blue / count);
+  }
+
+  private nearest(red: number, green: number, blue: number): Rgb {
+    const key = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
     if (this.closest[key] < 0) {
       let least = Infinity;
-      this.colors.forEach(([red, green, blue], i) => {
-        const away = 0.7 * (red - r) ** 2 + (green - g) ** 2 + 0.6 * (blue - b) ** 2;
-        if (away >= least) return;
+      for (let i = 0; i < this.colors.length; i++) {
+        const [r, g, b] = this.colors[i];
+        const away = 0.7 * (r - red) ** 2 + (g - green) ** 2 + 0.6 * (b - blue) ** 2;
+        if (away >= least) continue;
         least = away;
         this.closest[key] = i;
-      });
+      }
     }
     return this.colors[this.closest[key]];
   }
 }
+
+/** Where to cut `length` dots into a number of parts that are as equal as possible. */
+const cuts = (length: number, parts: number) => Array.from({ length: parts + 1 }, (_, i) => Math.floor((i * length) / parts));

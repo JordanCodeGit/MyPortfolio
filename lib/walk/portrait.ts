@@ -1,5 +1,5 @@
-import { Layer, loadPicture, makeSheet, sizeInDots, threshold } from "./canvas.ts";
-import { Shrinker, type Dots } from "./dots.ts";
+import { Layer, loadPicture, makeSheet, sizeInDots } from "./canvas.ts";
+import { Shrinker, threshold, type Dots } from "./dots.ts";
 import type { Frame } from "./frame.ts";
 import { idle } from "./idle.ts";
 import { clamp, mix, soft } from "./math.ts";
@@ -136,12 +136,14 @@ export class Portrait {
     void this.prepare();
   }
 
-  /** Makes all steps before they're needed. */
+  /** Makes all steps before they're needed. A few tiny ones come first: they teach the browser to do the big ones fast. */
   private async prepare() {
     const { steps } = this;
-    for (let n = 1; n <= STEPS && steps === this.steps; n++) {
+    const tiny = 4;
+    for (let i = 0; i < STEPS; i++) {
       await idle();
-      if (steps === this.steps) this.step(n);
+      if (steps !== this.steps) return;
+      this.step(i < tiny ? STEPS - i : i - tiny + 1);
     }
   }
 

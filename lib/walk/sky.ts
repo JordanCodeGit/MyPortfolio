@@ -1,4 +1,5 @@
-import { makeDiv, makeSheet, sizeInDots, threshold } from "./canvas.ts";
+import { makeDiv, makeSheet, sizeInDots } from "./canvas.ts";
+import { threshold } from "./dots.ts";
 import { Hours } from "./hours.ts";
 import { css, HOURS, split } from "./light.ts";
 import { clamp, mix } from "./math.ts";
