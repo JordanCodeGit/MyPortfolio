@@ -69,7 +69,7 @@ export const about = {
   title: "About me",
   lines: [
     "I'm a computer science student who manages software projects. Right now that's HiOwy, a web app for reporting bullying at school. I'm also shadowing a senior project manager at PT EIT Developer Indonesia.",
-    "Before that, I managed UEMKASolve, which got funding and a journal publication, and LogiCheck, which won a gold medal at ISIF 2025.",
+    "Before that, I managed UEMKASolve, which got funding and a registered copyright, and LogiCheck, which won a gold medal at ISIF 2025.",
   ],
   /** Followed by the name of the companion and who it is. */
   walking: "Walking with me is",
@@ -100,7 +100,7 @@ export const projects: Project[] = [
     id: "hiowy",
     name: "HiOwy",
     lines: [
-      "A web app for students to report bullying at their school. I'm the project manager in a team of five.",
+      "A web app for students to report bullying at their school. I'm the project manager in a team of six.",
       "A reporter can choose to show who they are, and can also name other students.",
     ],
     said: "That's why we never promise 100% anonymity.",
@@ -109,6 +109,10 @@ export const projects: Project[] = [
         "Before anyone reports, the app shows what it stores, what it doesn't, and that their own story can still show who they are.",
         "We handed it over to a middle school on 10 December 2026. In our survey that day, 19 teachers and staff gave the app 4.65 out of 5.",
       ],
+      link: {
+        label: "Read our article",
+        href: "https://jatengku.com/sosialisasi-hiowy-platform-pelaporan-kasus-perundungan-untuk-mendukung-layanan-bimbingan-dan-konseling-di-smp-telkom-purwokerto/",
+      },
       picture: {
         src: "/pictures/hiowy-board.webp",
         width: 762,
@@ -129,7 +133,7 @@ export const projects: Project[] = [
     app: {
       lines: [
         "In a usability test with 15 people, task times fell by 12.82% on average.",
-        "It also got funding, a journal publication and a registered copyright.",
+        "It also got funding and a registered copyright.",
       ],
       picture: {
         src: "/pictures/uemkasolve.webp",
@@ -144,7 +148,7 @@ export const projects: Project[] = [
     id: "logicheck",
     name: "LogiCheck",
     lines: [
-      "It asks questions about a claim instead of telling you if it's true. I did the planning, the features and the administration in a team of six.",
+      "It asks questions about a claim instead of telling you if it's true. I planned the features and coordinated our team of six.",
       "Everyone in our group presented an idea for ISIF 2025. We voted, and mine won.",
     ],
     said: "The core of our concept is asking people to think it through themselves.",

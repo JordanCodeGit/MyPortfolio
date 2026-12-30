@@ -54,9 +54,13 @@ test("exact numbers and names", () => {
     "Full-time from January 2028",
     "GPA 3.99 of 4.00, on a full OPES scholarship.",
     "3rd place, Outstanding Student 2026, across all four campuses.",
+    "I'm the project manager in a team of six.",
     "19 teachers and staff gave the app 4.65 out of 5",
     "10 December 2026",
+    "I was the project manager in a team of five.",
     "task times fell by 12.82% on average",
+    "It also got funding and a registered copyright.",
+    "I planned the features and coordinated our team of six.",
     "I'm shadowing a senior project manager on two client projects in Jira and Trello.",
     "the operations team grew from 3 to 8 people",
     "47 grant proposals",
@@ -64,4 +68,10 @@ test("exact numbers and names", () => {
   ]) {
     assert.ok(words.includes(fact), `missing: ${fact}`);
   }
+});
+
+test("the article about HiOwy is called ours, because the team wrote it", () => {
+  const link = content.projects.find(({ id }) => id === "hiowy")?.app.link;
+  assert.match(link?.href ?? "", /^https:\/\/jatengku\.com\//);
+  assert.match(link?.label ?? "", /\bour\b/);
 });
