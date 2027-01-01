@@ -69,7 +69,7 @@ export const about = {
   title: "About me",
   lines: [
     "I'm a computer science student who manages software projects. Right now that's HiOwy, a web app for reporting bullying at school. I'm also shadowing a senior project manager at PT EIT Developer Indonesia.",
-    "Before that, I managed UEMKASolve, which got funding and a registered copyright, and LogiCheck, which won a gold medal at ISIF 2025.",
+    "Before that, I managed UEMKASolve, which has a registered copyright, and LogiCheck, which won a gold medal at ISIF 2025.",
   ],
   /** Followed by the name of the companion and who it is. */
   walking: "Walking with me is",
@@ -133,7 +133,7 @@ export const projects: Project[] = [
     app: {
       lines: [
         "In a usability test with 15 people, task times fell by 12.82% on average.",
-        "It also got funding and a registered copyright.",
+        "It has a registered copyright, paid for by our university.",
       ],
       picture: {
         src: "/pictures/uemkasolve.webp",
