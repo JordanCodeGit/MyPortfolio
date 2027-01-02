@@ -82,6 +82,10 @@ export const education = {
   lines: [
     "GPA 3.99 of 4.00, on a full OPES scholarship.",
     "3rd place, Outstanding Student 2026, across all four campuses.",
+    {
+      label: "First author of a paper on cafe reviews, published by IEEE in 2026.",
+      href: "https://doi.org/10.1109/IWBIS71523.2026.11829139",
+    },
   ],
 };
 
@@ -185,7 +189,7 @@ export const experience: { title: string; roles: Role[] } = {
       what: "I'm shadowing a senior project manager on two client projects in Jira and Trello.",
     },
     {
-      role: "Hospitality Coordinator",
+      role: "Head of Hospitality Division",
       where: "The INDEX, Purwokerto",
       when: "Since June 2024",
       what: "I recruited volunteers, and the operations team grew from 3 to 8 people.",

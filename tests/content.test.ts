@@ -63,12 +63,21 @@ test("exact numbers and names", () => {
     "It has a registered copyright, paid for by our university.",
     "I planned the features and coordinated our team of six.",
     "I'm shadowing a senior project manager on two client projects in Jira and Trello.",
+    "First author of a paper on cafe reviews, published by IEEE in 2026.",
+    "Head of Hospitality Division",
     "the operations team grew from 3 to 8 people",
     "47 grant proposals",
     "Central Java, Indonesia",
   ]) {
     assert.ok(words.includes(fact), `missing: ${fact}`);
   }
+});
+
+test("the line about the paper leads to the paper", () => {
+  const paper = all.find(({ path, value }) => path.startsWith(".education.") && value.includes("published by IEEE"));
+  const link = all.find(({ path }) => path === paper?.path.replace(/label$/, "href"));
+  // The DOI keeps working when the publisher moves the page.
+  assert.equal(link?.value, "https://doi.org/10.1109/IWBIS71523.2026.11829139");
 });
 
 test("the article about HiOwy is called ours, because the team wrote it", () => {

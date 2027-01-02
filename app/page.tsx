@@ -17,12 +17,26 @@ import {
   projectNumber,
   projects,
   stage,
+  type Link,
   type Role,
 } from "@/lib/content";
 import { nice } from "@/lib/typography";
 import { placeScript } from "@/lib/walk/place";
 
-const Lines = ({ lines }: { lines: string[] }) => lines.map((line) => <p key={line}>{nice(line)}</p>);
+const NewTab = { target: "_blank", rel: "noopener" };
+
+const Lines = ({ lines }: { lines: (Link | string)[] }) =>
+  lines.map((line) =>
+    typeof line === "string" ? (
+      <p key={line}>{nice(line)}</p>
+    ) : (
+      <p key={line.label}>
+        <a href={line.href} {...NewTab}>
+          {nice(line.label)}
+        </a>
+      </p>
+    ),
+  );
 
 const Roles = ({ roles }: { roles: Role[] }) =>
   roles.map(({ role, where, when, what }) => (
@@ -33,8 +47,6 @@ const Roles = ({ roles }: { roles: Role[] }) =>
 
 /** What Jordan says at this place. With the town it's in a speech bubble next to him. */
 const Said = ({ children }: { children: string }) => <blockquote className="said">{nice(children)}</blockquote>;
-
-const NewTab = { target: "_blank", rel: "noopener" };
 
 export default function Home() {
   return (
