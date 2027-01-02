@@ -56,7 +56,7 @@ test("exact numbers and names", () => {
     "3rd place, Outstanding Student 2026, across all four campuses.",
     "I'm the project manager in a team of six.",
     "19 teachers and staff gave the app 4.65 out of 5",
-    "10 December 2026",
+    "We presented it to a middle school on 10 December 2026, and we're handing it over now.",
     "I was the project manager in a team of five.",
     "task times fell by 12.82% on average",
     "I managed UEMKASolve, which has a registered copyright, and LogiCheck, which won a gold medal at ISIF 2025.",

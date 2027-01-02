@@ -111,7 +111,7 @@ export const projects: Project[] = [
     app: {
       lines: [
         "Before anyone reports, the app shows what it stores, what it doesn't, and that their own story can still show who they are.",
-        "We handed it over to a middle school on 10 December 2026. In our survey that day, 19 teachers and staff gave the app 4.65 out of 5.",
+        "We presented it to a middle school on 10 December 2026, and we're handing it over now. In our survey that day, 19 teachers and staff gave the app 4.65 out of 5.",
       ],
       link: {
         label: "Read our article",
